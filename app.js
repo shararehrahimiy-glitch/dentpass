@@ -8,9 +8,9 @@ const LN = { en: 'English', fa: 'فارسی' };
 
 /* ---------- saved state (this device only) ---------- */
 const SK = 'dentres.v1';
-const fresh = () => ({ set: { lang: 'en', exam: '', gt: 'q', gn: 20, theme: 'auto', color: 'fresh', rem: false, rt: '19:00', name: '' }, ans: {}, mist: [], days: {}, daily: {}, medals: {}, quiz: 0, perfect: 0, cleared: 0, intro: 0, nudge: '', rules: '', guest: false, words: {}, wl: '', v: 3 });
+const fresh = () => ({ set: { lang: 'en', exam: '', gt: 'q', gn: 20, theme: 'auto', color: 'fresh', rem: false, rt: '19:00', name: '' }, ans: {}, mist: [], days: {}, daily: {}, medals: {}, quiz: 0, perfect: 0, cleared: 0, intro: 0, nudge: '', rules: '', guest: false, words: {}, stars: {}, wl: '', v: 3 });
 let S = fresh();
-const adopt = o => { const f = fresh(); S = { ...f, ...o, set: { ...f.set, ...(o.set || {}) }, v: 3 }; S.mist = S.mist.filter(id => byId[id]); S.words = Object.fromEntries(Object.entries(S.words || {}).filter(([w, x]) => D.g[w] && x && Array.isArray(x.q) && x.q.some(i => byId[i])).map(([w, x]) => [w, { t: +x.t || 0, q: x.q.filter(i => byId[i]) }])); if (!o.v && S.set.color === 'navy') S.set.color = 'fresh'; };
+const adopt = o => { const f = fresh(); S = { ...f, ...o, set: { ...f.set, ...(o.set || {}) }, v: 3 }; S.mist = S.mist.filter(id => byId[id]); S.words = Object.fromEntries(Object.entries(S.words || {}).filter(([w, x]) => D.g[w] && x && Array.isArray(x.q) && x.q.some(i => byId[i])).map(([w, x]) => [w, { t: +x.t || 0, q: x.q.filter(i => byId[i]) }])); S.stars = Object.fromEntries(Object.entries(S.stars || {}).filter(x => byId[x[0]])); if (!o.v && S.set.color === 'navy') S.set.color = 'fresh'; };
 try { const v = JSON.parse(localStorage.getItem(SK)); if (v) adopt(v); } catch (e) { }
 const save = () => { try { localStorage.setItem(SK, JSON.stringify(S)); } catch (e) { } };
 
@@ -86,6 +86,7 @@ V.home = () => {
   <h2>Keep going</h2>${li('mistakes', 'x', 'Mistakes', 'They stay until you say you know them', S.mist.length || '')}${li('partners', 'people', 'Study partners', 'Find someone to study and chat with')}${li('medals', 'medal', 'Medals', 'Collect all ' + MED.length, Object.keys(S.medals).length + '/' + MED.length)}`;
 };
 const TI = { hist: '🌱', anat: '🦷', saliva: '💧', noncar: '🪨', caries: '🍬', restor: '🧱', infect: '🧫', endo: '⚡', perio: '🌿', omed: '👄', pedo: '🧒', anes: '💉', exo: '🔩', infl: '🔥', tumor: '🎗️', trauma: '🩹', hanat: '💀', tmj: '😬', cleft: '🧩', orth: '📐', prost: '👑', instr: '🔧' };
+const NREP = Object.keys(D.rep).length, orig = Object.fromEntries(Object.entries(D.rep).map(([a, b]) => [b, +a]));  // D.rep: { question: its repeated bank number }
 const inT = (q, k) => q.t.includes(k);
 /* ---------- saved words ---------- S.words = { word: { q: [question numbers, up to 5; the first is where it was saved], t: time } } */
 const nWords = () => Object.keys(S.words).length, wLang = () => S.wl || S.set.lang, mean = (w, l) => D.g[w]?.[l === 'fa' ? 1 : 0] || '';
@@ -93,20 +94,37 @@ let ghost = {};  // words just removed: they stay on the page until you leave it
 const starWord = (w, id) => { const x = S.words[w]; if (x) { ghost[w] = x; delete S.words[w]; } else S.words[w] = ghost[w] || { q: [id], t: Date.now() }; save(); toast(x ? 'Removed from Saved words' : 'Added to Saved words'); };
 const noteWord = (w, id) => { const x = S.words[w]; if (x && !x.q.includes(id) && x.q.length < 5) { x.q.push(id); save(); } };
 const starBtn = (w, c = '') => `<button class="st ${S.words[w] ? 'on' : ''} ${c}" data-star="${w}" aria-pressed="${!!S.words[w]}" aria-label="${S.words[w] ? 'Remove from Saved words' : 'Save this word'}">${ic('star')}</button>`;
+let ghostQ = {}, savedTab = 'w';
+const nStars = () => Object.keys(S.stars).length, starIds = () => Object.entries(S.stars).sort((a, b) => b[1] - a[1]).map(x => +x[0]);
+const starQ = id => { const t = S.stars[id]; if (t) { ghostQ[id] = t; delete S.stars[id]; } else S.stars[id] = ghostQ[id] || Date.now(); save(); toast(t ? 'Removed from Starred questions' : 'Added to Starred questions'); };
+const starQBtn = id => `<button class="st ${S.stars[id] ? 'on' : ''}" data-sq="${id}" aria-pressed="${!!S.stars[id]}" aria-label="${S.stars[id] ? 'Remove the star from this question' : 'Star this question'}">${ic('star')}</button>`;
+const savedLi = () => li('words', 'star', 'Saved', 'Words and questions you marked with a star', nWords() + nStars() || '');
 V.words = () => {
-  head('Saved words', 'study'); const l = wLang(), W = Object.entries({ ...ghost, ...S.words }).sort((a, b) => b[1].t - a[1].t);
+  head('Saved', 'study');
+  return `<div class="tabs">${[['w', 'Words', nWords()], ['q', 'Questions', nStars()]].map(([k, t, n]) => `<button data-sv="${k}" class="${savedTab === k ? 'on' : ''}" aria-pressed="${savedTab === k}">${ic('star')}${t} (${n})</button>`).join('')}</div>` + (savedTab === 'w' ? savedWords() : savedQs());
+};
+const langSeg = (l, t) => `<p class="mut sm" style="margin-top:6px">${t}</p><div class="seg">${['fa', 'en'].map(k => `<button data-wl="${k}" class="${l === k ? 'on' : ''}" aria-pressed="${l === k}">${LN[k]}</button>`).join('')}</div>`;
+const savedQs = () => {
+  const l = wLang(), L = Object.entries({ ...ghostQ, ...S.stars }).sort((a, b) => b[1] - a[1]).map(x => byId[x[0]]);
+  if (!L.length) return `<h1>No starred questions yet</h1><p style="margin:8px 0 16px">Tap the star at the top of a question you want to read again. It appears here.</p><a class="b p w" href="#study">Go to Study</a>`;
+  return `<h1>${nStars()} starred question${nStars() === 1 ? '' : 's'}</h1>${nStars() ? '<button class="b p w" style="margin:12px 0" data-go="stars">Study all starred questions</button>' : ''}${langSeg(l, 'Show translations in')}
+  <div style="margin-top:14px">${L.map(q => `<div class="vw"><button class="vo" data-oq="${q.id}"><b class="geo" lang="ka" style="font-size:16px">${esc(q.g)}</b><span class="${l === 'fa' ? 'fa' : ''}" lang="${l}"${l === 'fa' ? ' style="text-align:right"' : ''}>${esc(l === 'fa' ? q.f : q.e)}</span><small class="mut">Question ${q.id} \u00b7 ${lastRead(S.ans[q.id]?.t)}</small></button>${starQBtn(q.id)}</div>`).join('')}</div>`;
+};
+const savedWords = () => {
+  const l = wLang(), W = Object.entries({ ...ghost, ...S.words }).sort((a, b) => b[1].t - a[1].t);
   if (!W.length) return `<h1>No saved words yet</h1><p style="margin:8px 0 16px">In any question, tap a Georgian word to see its meaning, then tap the star next to it. The word appears here with a link to its question.</p><a class="b p w" href="#study">Go to Study</a>`;
-  return `<h1>${nWords()} saved word${nWords() === 1 ? '' : 's'}</h1><p class="mut sm" style="margin-top:6px">Show meanings in</p><div class="seg">${['fa', 'en'].map(k => `<button data-wl="${k}" class="${l === k ? 'on' : ''}" aria-pressed="${l === k}">${LN[k]}</button>`).join('')}</div>
+  return `<h1>${nWords()} saved word${nWords() === 1 ? '' : 's'}</h1>${langSeg(l, 'Show meanings in')}
   <div style="margin-top:14px">${W.map(([w, x]) => `<div class="vw"><button class="vo" data-word="${w}" data-id="${x.q[0]}"><b class="geo" lang="ka">${w}</b><span class="${l === 'fa' ? 'fa' : ''}" lang="${l}">${esc(mean(w, l))}</span><small class="mut">Question ${x.q[0]}</small></button>${starBtn(w)}${x.q.length > 1 ? `<div class="vq">${x.q.slice(1).map(i => `<button class="b" data-word="${w}" data-id="${i}">Question ${i}</button>`).join('')}</div>` : ''}</div>`).join('')}</div>`;
 };
 V.study = () => {
   head('Study'); const seen = Q.filter(q => S.ans[q.id]).length;
   return `<h1>Study</h1><button class="li" data-go="all" style="margin-top:14px">${ic('cards')}<span><b>All questions in order</b><small>${seen} of ${Q.length} read</small><div class="bar"><i style="width:${100 * seen / Q.length}%"></i></div></span><em>${seen && seen < Q.length ? 'Continue' : 'Open'}</em></button>
-    ${li('words', 'star', 'Saved words', 'Georgian words you marked with a star', nWords() || '')}
+    ${savedLi()}
+    <h2>Special lists</h2><p class="mut sm">The official bank has ${(Q.length + NREP).toLocaleString('en-US')} numbers. ${NREP} of them repeat another question, with the same answer, so the app shows each question once.</p>
+    ${[['rep', 'cards', 'Repeated questions', 'They appear twice in the official bank'], ['keys', 'flag', 'Wrong in the official key', 'Choose the official answer to get the point in the exam']].map(([k, i, t, x]) => { const L = Q.filter(q => k === 'rep' ? D.rep[q.id] : q.sn), n = L.filter(q => S.ans[q.id]).length; return `<button class="li" data-go="${k}">${ic(i)}<span><b>${t}</b><small>${x}</small><small>${n} of ${L.length} read</small></span><em>${L.length}</em></button>`; }).join('')}
     <h2>By topic</h2><p class="mut sm">${Q.length < D.bank ? Q.length + ' of ' + D.bank.toLocaleString('en-US') + ' different official questions are ready.' : 'All ' + D.bank.toLocaleString('en-US') + ' different official questions are here.'} A question that fits several topics appears in each of them.</p>` +
     Object.entries(D.topics).map(([k, t]) => { const l = Q.filter(q => inT(q, k)), n = l.filter(q => S.ans[q.id]).length; return l.length ? `<button class="li" data-go="topic:${k}"><i aria-hidden="true">${TI[k]}</i><span><b>${esc(t)}</b><small>${n} of ${l.length} read</small><div class="bar"><i style="width:${100 * n / l.length}%"></i></div></span><em>${n && n < l.length ? 'Continue' : 'Open'}</em></button>` : `<button class="li" disabled><i aria-hidden="true">${TI[k]}</i><span><b>${esc(t)}</b><small>Coming soon: about ${D.tot[k]} questions</small></span></button>`; }).join('') +
-    `<h2>More</h2><button class="li" data-go="keys">${ic('flag')}<span><b>Key differs from science</b><small>Questions where you must follow the official key</small></span><em>${Q.filter(q => q.sn).length}</em></button>
-    <h2>Find a question</h2><input id="find" type="search" aria-label="Search questions" placeholder="Number, Georgian, English or Persian"><div id="res"></div>`;
+    `<h2>Find a question</h2><input id="find" type="search" aria-label="Search questions" placeholder="Number, Georgian, English or Persian"><div id="res"></div>`;
 };
 V.review = () => {
   head('Review'); const l = Object.entries(S.ans).filter(x => byId[x[0]]).sort((a, b) => b[1].t - a[1].t);
@@ -132,7 +150,9 @@ V.plan = () => {
   <h2>Progress by topic</h2>${Object.entries(D.topics).map(([k, t]) => { const l = Q.filter(q => inT(q, k)), n = l.filter(q => S.ans[q.id]?.last).length; return `<div class="${l.length ? '' : 'dim'}"><p style="margin-top:12px">${esc(t)}: <b>${l.length ? `${n} of ${l.length}</b> correct last time` : 'coming soon</b>'}</p><div class="bar"><i style="width:${l.length ? 100 * n / l.length : 0}%"></i></div></div>`; }).join('')}
   <p style="margin-top:18px">Overall accuracy: <b>${tot[0] ? Math.round(100 * tot[1] / tot[0]) + '%' : 'no answers yet'}</b></p>`;
 };
-V.more = () => { head('More'); return `<h1>More</h1>` + li('account', 'user', 'Account', U ? esc(U.email) : 'Register with your email') + li('prefs', 'gear', 'Settings', 'Language, exam date, goal, reminder') + li('plan', 'plan', 'Plan & progress', 'Countdown, daily goal, results') + li('words', 'star', 'Saved words', 'Georgian words you marked with a star', nWords() || '') + li('medals', 'medal', 'Medals', 'What you have earned') + li('partners', 'people', 'Study partners', 'Find people and chat') + li('sources', 'link', 'Official exam sources', 'Ministry pages and the question bank') + li('contact', 'mail', 'Feedback & contact', 'Report an error or send an idea') + li('support', 'heart', window.DENT_IOS ? 'About DentPass' : 'Support DentPass', window.DENT_IOS ? 'Free for everyone' : 'Free for everyone, kept going by your help') + li('privacy', 'lock', 'Privacy', 'What is stored and where'); };
+let stats = null, asked = 0;
+const askStats = async () => { if (!AUTH || !U || Date.now() - asked < 60000) return; asked = Date.now(); try { stats = await rpc('owner_stats'); if (stats && view === 'more') draw(1); } catch (e) { } };
+V.more = () => { head('More'); askStats(); return `<h1>More</h1>` + (stats && U ? `<p class="mut sm" id="os" style="margin:4px 0 10px">${stats.users} registered user${stats.users === 1 ? '' : 's'}, ${stats.week} new this week. Only you can see this.</p>` : '') + li('account', 'user', 'Account', U ? esc(U.email) : 'Register with your email') + li('prefs', 'gear', 'Settings', 'Language, exam date, goal, reminder') + li('plan', 'plan', 'Plan & progress', 'Countdown, daily goal, results') + savedLi() + li('medals', 'medal', 'Medals', 'What you have earned') + li('partners', 'people', 'Study partners', 'Find people and chat') + li('sources', 'link', 'Official exam sources', 'Ministry pages and the question bank') + li('contact', 'mail', 'Feedback & contact', 'Report an error or send an idea') + li('support', 'heart', window.DENT_IOS ? 'About DentPass' : 'Support DentPass', window.DENT_IOS ? 'Free for everyone' : 'Free for everyone, kept going by your help') + li('privacy', 'lock', 'Privacy', 'What is stored and where'); };
 const seg = (id, v, o) => `<div class="seg" id="${id}">${o.map(([k, t]) => `<button data-set="${id}:${k}" class="${v === k ? 'on' : ''}" aria-pressed="${v === k}">${t}</button>`).join('')}</div>`;
 V.prefs = () => {
   head('Settings', 'more'); const s = S.set;
@@ -281,7 +301,7 @@ const ACC = {
   chmail() { G.step = 'form'; G.err = ''; draw(); },
   nohint() { S.nohint = true; save(); $('#wh')?.remove(); },
   guest() { S.guest = true; save(); location.hash = 'home'; route(); },
-  signout() { setU(null); C = blank(); toast('Signed out'); route(); },
+  signout() { stats = null; asked = 0; setU(null); C = blank(); toast('Signed out'); route(); },
   delacc() {
     dialog(`<h2 id="dt" style="margin:0">Delete your account?</h2><p>Your email and phone number will be erased from our server. This cannot be undone. Study progress on this phone stays.</p><div class="row"><button class="b p" data-a="nodel">Keep account</button><button class="b" style="color:var(--bad)" data-a="dodel">Delete</button></div>`);
   },
@@ -335,10 +355,11 @@ function begin(k, then) {
   else if (m === 'rev') ids = revList(), title = 'Review';
   else if (m === 'mist') ids = [...S.mist], title = 'Mistakes';
   else if (m === 'one') ids = [+a], title = S.mist.includes(+a) ? 'Mistakes' : 'Question ' + a;
-  else if (m === 'keys') ids = Q.filter(q => q.sn).map(q => q.id), title = 'Key differs from science';
+  else if (m === 'stars') ids = starIds(), title = 'Starred questions';
+  else if (m === 'keys' || m === 'rep') { ids = Q.filter(q => m === 'keys' ? q.sn : D.rep[q.id]).map(q => q.id); title = m === 'keys' ? 'Wrong in the official key' : 'Repeated questions'; i = Math.max(0, ids.findIndex(id => !S.ans[id])); }
   else { const l = m === 'topic' ? Q.filter(q => inT(q, a)) : Q; ids = l.map(q => q.id); title = m === 'topic' ? D.topics[a] : 'All questions'; i = l.findIndex(q => !S.ans[q.id]); if (i < 0) i = 0; }
   if (!ids.length) return toast('Answer a few questions first, then review them here.');
-  R = { ids, i, title, then, mode: m, topic: m === 'topic' ? a : '', back: tab[view] || view, score: 0, n: 0, ...clean() }; was(); go('card');
+  R = { ids, i, title, then, mode: m, topic: m === 'topic' ? a : '', back: m === 'stars' ? 'words' : tab[view] || view, score: 0, n: 0, ...clean() }; was(); go('card');
 }
 const words = t => esc(t).replace(/[ა-ჰ]+(?:-[ა-ჰ]+)*/g, w => D.g[w] ? `<span class="wd${S.words[w] ? ' sv' : ''}${R?.word === w ? ' mk' : ''}" role="button" tabindex="0">${w}</span>` : w);
 const trd = (q, o) => { const l = R.tr; if (!l) return ''; const s = o === undefined ? (l === 'fa' ? q.f : q.e) : (l === 'fa' ? q.fo : q.eo)[o]; return `<div class="tr ${l === 'fa' ? 'fa' : ''}" lang="${l}">${esc(s)}</div>`; };
@@ -349,14 +370,15 @@ V.card = () => {
   const q = byId[R.ids[R.i]], a = R.pick >= 0, hit = i => i === q.k || i === q.k2, right = hit(R.pick), inM = S.mist.includes(q.id), L = i => `<span class="geo">${KEYS[i]}</span>`;
   const keyNote = q.sn ? `<div class="note"><b>The official key differs from the science</b>${esc(q.sn)}<br>Scientifically best option: <b style="display:inline">${KEYS[q.s]}) ${esc(q.eo[q.s])}</b><br>To get the point in the exam, choose the key's answer: <b style="display:inline">${KEYS[q.k]}) ${esc(q.eo[q.k])}</b></div>` : '';
   return `<div class="top sm mut"><span>${R.i + 1} of ${R.ids.length}</span>Bank no. ${q.id}</div><div class="bar"><i style="width:${100 * (R.i + (a ? 1 : 0)) / R.ids.length}%"></i></div>
-  ${S.intro < 3 && !a ? `<p class="mut sm" style="margin-top:10px">Tap a word for its meaning, then the star to save it. Tap ა ბ გ დ to answer. Hold the translate sign 2 seconds to change its language.</p>` : ''}
+  ${S.intro < 3 && !a ? `<p class="mut sm" style="margin-top:10px">Tap a word for its meaning, then the star to save it. Tap ა ბ გ დ to answer. Hold the translate sign for 1 second to choose the language.</p>` : ''}
   ${R.word ? `<div class="pn wp"><div><b class="geo" lang="ka">${R.word}</b><span class="${wLang() === 'fa' ? 'fa' : ''}" lang="${wLang()}">${esc(mean(R.word, wLang()))}</span></div>${starBtn(R.word)}</div>` : ''}
-  <section class="q"><div class="top" style="position:relative"><span class="sm mut">${esc(D.topics[R.topic || q.c])}</span><button class="ic ${R.tr ? 'on' : ''}" id="tr" aria-label="Translate. Hold two seconds to choose the language" aria-pressed="${!!R.tr}">${ic('tr')}</button>${R.tb ? `<div id="tb">${['en', 'fa'].map(l => `<button data-tl="${l}" class="${(R.tr || S.set.lang) === l ? 'on' : ''}">${LN[l]}${l === S.set.lang ? '<small>Default</small>' : ''}</button>`).join('')}</div>` : ''}</div>
+  <section class="q"><div class="top" style="position:relative"><span class="sm mut">${esc(D.topics[R.topic || q.c])}</span>${starQBtn(q.id)}<button class="ic ${R.tr ? 'on' : ''}" id="tr" aria-label="Translate. Hold one second to choose the language" aria-pressed="${!!R.tr}">${ic('tr')}</button>${R.tb ? `<div id="tb">${['en', 'fa'].map(l => `<button data-tl="${l}" class="${(R.tr || S.set.lang) === l ? 'on' : ''}">${LN[l]}${l === S.set.lang ? '<small>Default</small>' : ''}</button>`).join('')}</div>` : ''}</div>
   <div class="gq" lang="ka">${words(q.g)}</div>${trd(q)}<div class="lr">${ic('clock')}${lastRead(R.was)}</div></section>
   ${q.go.map((o, i) => `<div class="o ${a && hit(i) ? 'ok' : a && i === R.pick ? 'no' : ''}"><button data-pick="${i}" aria-label="Choose option ${KEYS[i]}" ${a ? 'disabled' : ''}>${KEYS[i]}</button><div><span lang="ka" class="geo">${words(o)}</span>${trd(q, i)}${a && hit(i) ? '<div class="tag" style="color:var(--ok)">Correct in the official key</div>' : a && i === R.pick ? '<div class="tag" style="color:var(--bad)">Your answer</div>' : ''}</div></div>`).join('')}
   ${a ? keyNote : ''}
   ${a && inM && (R.mode === 'mist' || R.title === 'Mistakes') && !R.asked ? `<div class="pn"><b>${right ? 'Correct.' : 'Not this time.'} Do you need to come back to this question?</b><div class="row" style="margin-top:8px"><button class="b" data-a="keep">Yes, keep it</button><button class="b p" data-a="learned">No, I know it</button></div></div>` : ''}
   ${a && !right && !(R.mode === 'mist' || R.title === 'Mistakes') ? '<p style="margin-top:10px;font-weight:600">Saved in Mistakes.</p>' : ''}
+  ${D.rep[q.id] ? `<p class="mut sm" style="margin-top:10px"><b>Repeated:</b> this question is in the official bank twice, as no. ${q.id} and no. ${D.rep[q.id]}.</p>` : ''}
   ${q.t.length > 1 ? `<p class="mut sm" style="margin-top:10px"><b>Note:</b> this question is also in ${q.t.filter(x => x !== (R.topic || q.c)).map(x => esc(D.topics[x])).join(' and ')}.</p>` : ''}
   <div class="row" style="margin-top:12px"><button class="b" data-a="ex" aria-expanded="${!!R.ex}">${ic('book')}Explanation</button><button class="b" data-a="cl" aria-expanded="${!!R.cl}">${ic('bulb')}Clue</button></div>
   ${R.cl ? `<div class="pn"><b>Clue</b>${esc(q.cl)}</div>` : ''}${R.ex ? `<div class="pn"><b>Why ${KEYS[q.k]}) ${esc(q.eo[q.k])}</b>${esc(q.x)}</div>${a ? '' : keyNote}` : ''}
@@ -398,10 +420,10 @@ function draw(stay) {
   $('#nv').innerHTML = NAV.map(n => `<a href="#${n[0]}" class="${on === n[0] ? 'on' : ''}">${ic(n[1])}${n[2]}</a>`).join('');
   if (!stay) scrollTo(0, 0);
 }
-const route = () => { const h = location.hash.slice(1); view = V[h] ? h : 'home'; if (gateOn() ? view !== 'privacy' : AUTH && !U && ['partners', 'room', 'rules'].includes(view)) view = 'account'; $('#dlg')?.remove(); ghost = {}; document.body.classList.toggle('gate', gateOn()); draw(); };
+const route = () => { const h = location.hash.slice(1); view = V[h] ? h : 'home'; if (gateOn() ? view !== 'privacy' : AUTH && !U && ['partners', 'room', 'rules'].includes(view)) view = 'account'; $('#dlg')?.remove(); ghost = {}; ghostQ = {}; document.body.classList.toggle('gate', gateOn()); draw(); };
 let hold = 0, held = false;
 const endHold = () => { clearTimeout(hold); $('#tr')?.classList.remove('h'); };
-document.addEventListener('pointerdown', e => { held = false; if (!e.target.closest('#tr')) return; $('#tr').classList.add('h'); hold = setTimeout(() => { held = true; R.tb = 1; draw(1); }, 2000); });
+document.addEventListener('pointerdown', e => { held = false; if (!e.target.closest('#tr')) return; $('#tr').classList.add('h'); hold = setTimeout(() => { held = true; R.tb = 1; draw(1); }, 1000); });
 for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, endHold);
 document.addEventListener('contextmenu', e => { if (e.target.closest('#tr')) e.preventDefault(); });
 let sure = 0;
@@ -410,6 +432,7 @@ document.addEventListener('click', e => {
   const sb = e.target.closest('[data-star]');
   if (sb) { const n = sb.dataset.star; starWord(n, R ? R.ids[R.i] : 0); if (!sb.closest('#bub')) return draw(1); sb.outerHTML = starBtn(n); return document.querySelectorAll('.wd').forEach(x => x.textContent === n && x.classList.toggle('sv', !!S.words[n])); }
   if (e.target.closest('#bub')) return; unbub();
+  const qb = e.target.closest('[data-sq]'); if (qb) { starQ(+qb.dataset.sq); return draw(1); }
   if (held) { held = false; return; }
   const b = e.target.closest('button'); if (!b) { if (R?.tb && view === 'card') { R.tb = 0; draw(1); } return; }
   const d = b.dataset;
@@ -417,6 +440,8 @@ document.addEventListener('click', e => {
   if (d.tl) { R.tr = d.tl; R.tb = 0; return draw(1); }
   if (d.tab) { C.tab = d.tab; return draw(1); }
   if (d.room) return openRoom(d.room);
+  if (d.sv) { savedTab = d.sv; return draw(); }
+  if (d.oq) { begin('one:' + d.oq); R.back = 'words'; R.title = 'Starred questions'; return; }
   if (d.word) { begin('one:' + d.id); R.word = d.word; R.back = 'words'; R.title = 'Saved words'; return; }
   if (d.wl) { S.wl = d.wl; save(); return draw(1); }
   if (d.go) return start(d.go);
@@ -444,7 +469,7 @@ document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === 
 document.addEventListener('change', e => { const k = e.target.dataset.f; if (!k) return; let v = e.target.value.trim(); if (k === 'gn') e.target.value = v = Math.max(1, Math.min(500, Math.round(+v) || 1)); S.set[k] = v; save(); remind(); toast('Saved'); });
 document.addEventListener('input', e => {
   if (e.target.id !== 'find') return; const v = e.target.value.trim().toLowerCase();
-  const r = !v ? [] : Q.filter(q => String(q.id) === v || (v.length > 1 && [q.g, q.e, q.f, ...q.go, ...q.eo, ...q.fo].some(t => t.toLowerCase().includes(v)))).slice(0, 20);
+  const r = !v ? [] : Q.filter(q => String(q.id) === v || String(D.rep[q.id]) === v || (v.length > 1 && [q.g, q.e, q.f, ...q.go, ...q.eo, ...q.fo].some(t => t.toLowerCase().includes(v)))).slice(0, 20);
   $('#res').innerHTML = r.map(q => `<button class="li" data-go="one:${q.id}"><span><b class="geo">${q.id}. ${esc(q.g)}</b><small>${esc(q.e)}</small></span></button>`).join('') || (v ? '<p class="mut" style="margin-top:10px">No question matches.</p>' : '');
 });
 /* The Android and iPhone apps supply window.DentApp for real notifications; the iPhone app also sets window.DENT_IOS. */
