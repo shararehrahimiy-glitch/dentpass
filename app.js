@@ -33,26 +33,22 @@ const mark = k => { const t = ds(); S.daily[t] = { ...(S.daily[t] || {}), [k]: 1
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 /* ---------- icons ---------- */
-const P = {
-  home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', cards: 'M7 3h11a2 2 0 012 2v12M4 7h11a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V9a2 2 0 012-2z', x: 'M6 6l12 12M18 6L6 18', plan: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5', more: 'M4 7h16M4 12h16M4 17h16',
-  back: 'M15 5l-7 7 7 7', tr: 'M3 5h10M8 3v2M11 5c-1 5-4 8-8 10M5 9c2 3 4 5 7 6M12 21l5-11 5 11M14 17h6', ok: 'M4 12l6 6L20 6', bulb: 'M9 18h6M10 21h4M8 14a6 6 0 118 0c-1 1-1 2-1 4H9c0-2 0-3-1-4z', book: 'M4 5a2 2 0 012-2h13v15H6a2 2 0 00-2 2zM4 20a2 2 0 002 2h13', heart: 'M12 20C5 15 3 12 3 8.500A4.500 4.500 0 0112 7a4.500 4.500 0 019 1.500C21 12 19 15 12 20z', star: 'M12 3l3 6 6 1-4.500 4.500 1 6.500L12 18l-5.500 3 1-6.500L3 10l6-1z', flag: 'M5 21V4h13l-3 4 3 4H5',
-  clock: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 3', people: 'M9 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM2 20c0-4 3-6 7-6s7 2 7 6M16 4a3.500 3.500 0 010 7M18 14c3 1 4 3 4 6', gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4v6M9 14v6', mail: 'M3 6h18v13H3zM3 7l9 7 9-7', insta: 'M8 3h8a5 5 0 015 5v8a5 5 0 01-5 5H8a5 5 0 01-5-5V8a5 5 0 015-5zM12 8a4 4 0 100 8 4 4 0 000-8zM17 7v.01', fb: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 21v-9a3 3 0 013-3M9.500 13.500H15', link: 'M10 14a4 4 0 006 0l4-4a4 4 0 00-6-6l-1 1M14 10a4 4 0 00-6 0l-4 4a4 4 0 006 6l1-1', lock: 'M6 11h12v10H6zM8 11V8a4 4 0 018 0v3', user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6', review: 'M4 12a8 8 0 108-8 8 8 0 00-6 3M4 4v4h4M12 8v4l3 2', medal: 'M12 21a6 6 0 100-12 6 6 0 000 12zM9 10L6 3M15 10l3-7'
-};
-const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const svgIc = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, ic = n => svgIc(window.ICONS[n]);  // drawings: icons.js
 
 /* ---------- shell ---------- */
 let view = 'home', timer;
-const toast = t => { $('#toast').textContent = t; clearTimeout(timer); timer = setTimeout(() => $('#toast').textContent = '', 2800); };
+const toast = t => { $('#toast').textContent = t; clearTimeout(timer); timer = setTimeout(() => $('#toast').textContent = '', 2200); };
 const nice = (d, o = {}) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', ...o });
 const ago = t => { const n = Math.round((at(ds()) - at(ds(new Date(t)))) / 864e5); return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago'; };
 const lastRead = t => t ? `Last read: ${nice(new Date(t))} (${ago(t)})` : 'First time reading';
 const head = (t, back) => $('#hd').innerHTML = (back ? `<a class="ic" href="#${back}" aria-label="Back">${ic('back')}</a>` : '') + `<b>${esc(t)}</b>` + (view === 'home' ? `<time datetime="${ds()}">${nice(new Date(), { weekday: 'short' })}</time>` : '');
-const NAV = [['home', 'home', 'Home'], ['study', 'cards', 'Study'], ['mistakes', 'x', 'Mistakes'], ['review', 'review', 'Review'], ['plan', 'plan', 'Plan'], ['more', 'more', 'More']];
-const tab = { card: 'study', partners: 'more', prefs: 'more', words: 'study', contact: 'more', support: 'more', sources: 'more', privacy: 'more', medals: 'more', account: 'more', rules: 'more', room: 'more' };
+const NAV = [['home', 'home', 'Home'], ['study', 'cards', 'Study'], ['review', 'review', 'Review'], ['plan', 'plan', 'Plan'], ['more', 'more', 'More']];
+const tab = { card: 'study', mistakes: 'review', partners: 'more', prefs: 'more', words: 'study', contact: 'more', support: 'more', sources: 'more', privacy: 'more', medals: 'more', account: 'more', rules: 'more', room: 'more' };
 const li = (href, icon, b, s, em = '', cls = '') => `<a class="li ${cls}" href="#${href}">${ic(icon)}<span><b>${b}</b><small>${s}</small></span><em>${em}</em></a>`;
 const go = h => { if (location.hash === '#' + h) route(); else location.hash = h; };
 
-const theme = () => { const d = document.documentElement.dataset; delete d.theme; if (S.set.theme !== 'auto') d.theme = S.set.theme; d.color = S.set.color; };
+const night = matchMedia('(prefers-color-scheme: dark)'), theme = () => { const d = document.documentElement.dataset; d.color = S.set.color; d.theme = S.set.color === 'white' ? 'light' : S.set.theme === 'auto' ? (night.matches ? 'dark' : 'light') : S.set.theme; };
+night.addEventListener('change', theme);
 
 /* ---------- dental arch: 32 teeth fill as the bank is studied ---------- */
 function arch(p) {
@@ -76,17 +72,17 @@ V.home = () => {
   const seen = Object.keys(S.ans).length, d = left(), rv = revList().length;
   const items = [
     ['qotd', 'star', 'Question of the day', 'One question, new every day', dl('qotd')],
-    ['quiz', 'flag', 'Quick quiz', seen < 5 ? 'Opens after you have read 5 questions' : `${Math.min(15, seen)} random questions you have read before`, dl('quiz')],
+    ['quiz', 'flag', 'Quick quiz', seen < 5 ? 'Opens after you have read 5 questions' : `${Math.min(15, seen)} random questions you have read before`, dl('quiz'), seen < 5],
     ['practice', 'cards', 'Daily practice', `Goal: ${goalTxt()} · ${goalPct()}% done`, goalPct() >= 100],
-    ['rev5', 'clock', 'Review', rv ? 'Up to 10 questions you have read before' : 'Opens after your first questions', dl('review')]];
+    ['rev5', 'clock', 'Review', rv ? 'Up to 10 questions you have read before' : 'Opens after your first questions', dl('review'), !rv]];
   const done = items.filter(x => x[4]).length;
   return `<div class="hero"><div><h1>${S.set.name ? 'Hi, ' + esc(S.set.name) : 'Ready for the residency exam?'}</h1>
-  <div class="arch">${arch(seen / Q.length)}<div class="mid">${d === null ? '<a href="#prefs" style="color:inherit;font-weight:600">Set your<br>exam date</a>' : d > 0 ? `<b>${d}</b>day${d === 1 ? '' : 's'} to exam` : d === 0 ? '<b>Today</b>is the day' : '<a href="#prefs" style="color:inherit;font-weight:600">Exam date passed.<br>Set a new one</a>'}</div></div>
+  <div class="arch">${arch(seen / Q.length)}<div class="mid">${d === null ? `<a class="pill" href="#prefs">${ic('plan')}Set your exam date</a>` : d > 0 ? `<b>${d}</b>day${d === 1 ? '' : 's'} to exam` : d === 0 ? '<b>Today</b>is the day' : `Exam date passed<a class="pill again" href="#prefs">${ic('plan')}Set a new date</a>`}</div></div>
   <div class="stats"><div><b>${seen}/${Q.length}</b><span>questions read</span></div><div><b>${streak()}</b><span>day streak</span></div><div><b>${S.mist.length}</b><span>mistakes to fix</span></div></div></div></div>
-  ${webHint()}<h2>Today's challenge: ${done} of 4</h2>${items.map(x => `<button class="li ${x[4] ? 'done' : ''}" data-go="${x[0]}">${ic(x[4] ? 'ok' : x[1])}<span><b>${x[2]}</b><small>${x[3]}</small></span><em>${x[4] ? 'Done' : 'Start'}</em></button>`).join('')}
+  ${webHint()}<h2>Today's challenge: ${done} of 4</h2>${items.map(x => `<button class="li ${x[4] ? 'done' : x[5] ? 'lock' : ''}" data-go="${x[0]}" ${x[5] && !x[4] ? 'aria-disabled="true"' : ''}>${ic(x[4] ? 'ok' : x[1])}<span><b>${x[2]}</b><small>${x[3]}</small></span><em>${x[4] ? 'Done' : x[5] ? ic('lock') + 'Locked' : 'Start'}</em></button>`).join('')}
   <h2>Keep going</h2>${li('mistakes', 'x', 'Mistakes', 'They stay until you say you know them', S.mist.length || '')}${li('partners', 'people', 'Study partners', 'Find someone to study and chat with')}${li('medals', 'medal', 'Medals', 'Collect all ' + MED.length, Object.keys(S.medals).length + '/' + MED.length)}`;
 };
-const TI = { hist: '🌱', anat: '🦷', saliva: '💧', noncar: '🪨', caries: '🍬', restor: '🧱', infect: '🧫', endo: '⚡', perio: '🌿', omed: '👄', pedo: '🧒', anes: '💉', exo: '🔩', infl: '🔥', tumor: '🎗️', trauma: '🩹', hanat: '💀', tmj: '😬', cleft: '🧩', orth: '📐', prost: '👑', instr: '🔧' };
+const TI = window.TOPIC_ICONS;
 const NREP = Object.keys(D.rep).length, orig = Object.fromEntries(Object.entries(D.rep).map(([a, b]) => [b, +a]));  // D.rep: { question: its repeated bank number }
 const inT = (q, k) => q.t.includes(k);
 /* ---------- saved words ---------- S.words = { word: { q: [question numbers, up to 5; the first is where it was saved], t: time } } */
@@ -122,23 +118,24 @@ V.study = () => {
   return `<h1>Study</h1><button class="li" data-go="all" style="margin-top:14px">${ic('cards')}<span><b>All questions in order</b><small>${seen} of ${Q.length} read</small><div class="bar"><i style="width:${100 * seen / Q.length}%"></i></div></span><em>${seen && seen < Q.length ? 'Continue' : 'Open'}</em></button>
     ${savedLi()}
     <h2>Special lists</h2><p class="mut sm">The official bank has ${(Q.length + NREP).toLocaleString('en-US')} numbers. ${NREP} of them repeat another question, with the same answer, so the app shows each question once.</p>
-    ${[['rep', 'cards', 'Repeated questions', 'They appear twice in the official bank'], ['keys', 'flag', 'Wrong in the official key', 'Choose the official answer to get the point in the exam']].map(([k, i, t, x]) => { const L = Q.filter(q => k === 'rep' ? D.rep[q.id] : q.sn), n = L.filter(q => S.ans[q.id]).length; return `<button class="li" data-go="${k}">${ic(i)}<span><b>${t}</b><small>${x}</small><small>${n} of ${L.length} read</small></span><em>${L.length}</em></button>`; }).join('')}
+    ${[['rep', 'rep', 'Repeated questions', 'They appear twice in the official bank'], ['keys', 'key', 'Wrong in the official key', 'Choose the official answer to get the point in the exam']].map(([k, i, t, x]) => { const L = Q.filter(q => k === 'rep' ? D.rep[q.id] : q.sn), n = L.filter(q => S.ans[q.id]).length; return `<button class="li" data-go="${k}">${ic(i)}<span><b>${t}</b><small>${x}</small><small>${n} of ${L.length} read</small></span><em>${L.length}</em></button>`; }).join('')}
     <h2>By topic</h2><p class="mut sm">${Q.length < D.bank ? Q.length + ' of ' + D.bank.toLocaleString('en-US') + ' different official questions are ready.' : 'All ' + D.bank.toLocaleString('en-US') + ' different official questions are here.'} A question that fits several topics appears in each of them.</p>` +
-    Object.entries(D.topics).map(([k, t]) => { const l = Q.filter(q => inT(q, k)), n = l.filter(q => S.ans[q.id]).length; return l.length ? `<button class="li" data-go="topic:${k}"><i aria-hidden="true">${TI[k]}</i><span><b>${esc(t)}</b><small>${n} of ${l.length} read</small><div class="bar"><i style="width:${100 * n / l.length}%"></i></div></span><em>${n && n < l.length ? 'Continue' : 'Open'}</em></button>` : `<button class="li" disabled><i aria-hidden="true">${TI[k]}</i><span><b>${esc(t)}</b><small>Coming soon: about ${D.tot[k]} questions</small></span></button>`; }).join('') +
+    Object.entries(D.topics).map(([k, t]) => { const l = Q.filter(q => inT(q, k)), n = l.filter(q => S.ans[q.id]).length; return l.length ? `<button class="li k${TI[k][0]}" data-go="topic:${k}">${svgIc(TI[k][1])}<span><b>${esc(t)}</b><small>${n} of ${l.length} read</small><div class="bar"><i style="width:${100 * n / l.length}%"></i></div></span><em>${n && n < l.length ? 'Continue' : 'Open'}</em></button>` : `<button class="li k${TI[k][0]}" disabled>${svgIc(TI[k][1])}<span><b>${esc(t)}</b><small>Coming soon: about ${D.tot[k]} questions</small></span></button>`; }).join('') +
     `<h2>Find a question</h2><input id="find" type="search" aria-label="Search questions" placeholder="Number, Georgian, English or Persian"><div id="res"></div>`;
 };
+const revTabs = () => `<div class="seg" style="margin:8px 0 20px">${[['review', 'All read'], ['mistakes', `Mistakes (${S.mist.length})`]].map(([k, t]) => `<a href="#${k}" class="${view === k ? 'on' : ''}" ${view === k ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</div>`;
 V.review = () => {
   head('Review'); const l = Object.entries(S.ans).filter(x => byId[x[0]]).sort((a, b) => b[1].t - a[1].t);
-  if (!l.length) return `<h1>Nothing to review yet</h1><p class="mut" style="margin:8px 0 16px">Every question you answer is kept here, so you can go over it again.</p><button class="b p" data-go="all">Start studying</button>`;
+  if (!l.length) return revTabs() + `<h1>Nothing to review yet</h1><p class="mut" style="margin:8px 0 16px">Every question you answer is kept here, so you can go over it again.</p><button class="b p" data-go="all">Start studying</button>`;
   const g = {}; for (const [id, a] of l) { const k = ds(new Date(a.t)); (g[k] ||= []).push([id, a]); }
   const nm = k => k === ds() ? 'Today' : k === plus(ds(), -1) ? 'Yesterday' : at(k).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
-  return `<h1>${l.length} question${l.length === 1 ? '' : 's'} read</h1><div class="row" style="margin-top:14px"><button class="b p" data-go="rand">${Math.min(10, l.length)} random</button><button class="b" data-go="rev">All, oldest first</button></div>` +
+  return revTabs() + `<h1>${l.length} question${l.length === 1 ? '' : 's'} read</h1><div class="row" style="margin-top:14px"><button class="b p" data-go="rand">${Math.min(10, l.length)} random</button><button class="b" data-go="rev">All, oldest first</button></div>` +
     Object.entries(g).slice(0, 14).map(([k, v]) => `<h2>${nm(k)}</h2>` + v.slice(0, 40).map(([id, a]) => { const q = byId[id]; return `<button class="li" data-go="one:${id}"><span><b class="geo">${esc(q.g)}</b><small>${esc(q.e)}</small><small>${lastRead(a.t)}</small></span><em style="color:var(--${a.last ? 'ok' : 'bad'})">${a.last ? 'Right' : 'Wrong'}</em></button>`; }).join('')).join('');
 };
 V.mistakes = () => {
-  head('Mistakes');
-  if (!S.mist.length) return `<h1>No mistakes waiting</h1><p class="mut" style="margin:8px 0 16px">When you answer a question wrong, it is saved here until you tell the app you have learned it.</p><button class="b p" data-go="all">Start studying</button>`;
-  return `<h1>${S.mist.length} to learn</h1><p class="mut" style="margin:8px 0 14px">After each question the app asks if you need to come back to it. Choose No and it leaves this list.</p><button class="b p w" data-go="mist">Practice my mistakes</button>` + S.mist.map(id => { const q = byId[id]; return q ? `<button class="li" data-go="one:${id}"><span><b class="geo">${esc(q.g)}</b><small>${esc(q.e)}</small><small>${lastRead(S.ans[id]?.t)}</small></span></button>` : ''; }).join('');
+  head('Review');
+  if (!S.mist.length) return revTabs() + `<h1>No mistakes waiting</h1><p class="mut" style="margin:8px 0 16px">When you answer a question wrong, it is saved here until you tell the app you have learned it.</p><button class="b p" data-go="all">Start studying</button>`;
+  return revTabs() + `<h1>${S.mist.length} to learn</h1><p class="mut" style="margin:8px 0 14px">After each question the app asks if you need to come back to it. Choose No and it leaves this list.</p><button class="b p w" data-go="mist">Practice my mistakes</button>` + S.mist.map(id => { const q = byId[id]; return q ? `<button class="li" data-go="one:${id}"><span><b class="geo">${esc(q.g)}</b><small>${esc(q.e)}</small><small>${lastRead(S.ans[id]?.t)}</small></span></button>` : ''; }).join('');
 };
 V.plan = () => {
   head('Plan & progress');
@@ -147,8 +144,8 @@ V.plan = () => {
   return `<h1>${d === null ? 'When is your exam?' : d > 0 ? `${d} day${d === 1 ? '' : 's'} to your exam` : d === 0 ? 'Your exam is today' : 'Your exam date has passed'}</h1>
   <p class="mut" style="margin:8px 0">${d > 0 ? (rem ? `${rem} unread questions in the app: about ${Math.ceil(rem / d)} a day.` : 'You have read every question in the app. Keep reviewing.') : 'Set the date to get a daily pace.'}</p><a class="b" href="#prefs">Change date, goal or reminder</a>
   <h2>Today</h2><div class="box" style="margin:0"><b>${goalNow()} of ${goalMin()} ${S.set.gt === 'q' ? 'questions' : 'minutes'}</b><div class="bar"><i style="width:${goalPct()}%"></i></div></div>
-  <h2>Last 7 days</h2><div class="wk">${ks.map(k => `<div>${u(k)}<i style="height:${Math.round(78 * u(k) / mx)}px"></i>${at(k).toLocaleDateString('en-US', { weekday: 'short' })}</div>`).join('')}</div>
-  <h2>Progress by topic</h2>${Object.entries(D.topics).map(([k, t]) => { const l = Q.filter(q => inT(q, k)), n = l.filter(q => S.ans[q.id]?.last).length; return `<div class="${l.length ? '' : 'dim'}"><p style="margin-top:12px">${esc(t)}: <b>${l.length ? `${n} of ${l.length}</b> correct last time` : 'coming soon</b>'}</p><div class="bar"><i style="width:${l.length ? 100 * n / l.length : 0}%"></i></div></div>`; }).join('')}
+  <h2>Last 7 days</h2><div class="box wk">${ks.map(k => `<div>${u(k)}<i style="height:${Math.round(78 * u(k) / mx)}px"></i>${at(k).toLocaleDateString('en-US', { weekday: 'short' })}</div>`).join('')}</div>
+  <h2>Progress by topic</h2><div class="box pt">${Object.entries(D.topics).map(([k, t]) => { const l = Q.filter(q => inT(q, k)), n = l.filter(q => S.ans[q.id]?.last).length; return `<div class="${l.length ? '' : 'dim'}"><p>${esc(t)}: <b>${l.length ? `${n} of ${l.length}</b> correct last time` : 'coming soon</b>'}</p><div class="bar"><i style="width:${l.length ? 100 * n / l.length : 0}%"></i></div></div>`; }).join('')}</div>
   <p style="margin-top:18px">Overall accuracy: <b>${tot[0] ? Math.round(100 * tot[1] / tot[0]) + '%' : 'no answers yet'}</b></p>`;
 };
 let stats = null, asked = 0;
@@ -157,19 +154,20 @@ V.more = () => { head('More'); askStats(); return `<h1>More</h1>` + (stats && U 
 const seg = (id, v, o) => `<div class="seg" id="${id}">${o.map(([k, t]) => `<button data-set="${id}:${k}" class="${v === k ? 'on' : ''}" aria-pressed="${v === k}">${t}</button>`).join('')}</div>`;
 V.prefs = () => {
   head('Settings', 'more'); const s = S.set;
-  return `<h1>Settings</h1><label>Default translation language</label>${seg('lang', s.lang, [['en', 'English'], ['fa', 'فارسی']])}<p class="mut sm">Used for the translate button and for word meanings.</p>
-  <label for="f-name">Your name (optional)</label><input id="f-name" data-f="name" maxlength="24" value="${esc(s.name)}"><label for="f-exam">Exam date</label><input id="f-exam" data-f="exam" type="date" value="${esc(s.exam)}">
+  return `<h1>Settings</h1><h2>Language</h2><div class="box"><label>Default translation language</label>${seg('lang', s.lang, [['en', 'English'], ['fa', 'فارسی']])}<p class="mut sm">Used for the translate button and for word meanings.</p></div>
+  <h2>You and your exam</h2><div class="box"><label for="f-name">Your name (optional)</label><input id="f-name" data-f="name" maxlength="24" value="${esc(s.name)}"><label for="f-exam">Exam date</label><input id="f-exam" data-f="exam" type="date" value="${esc(s.exam)}">
   <label>Daily goal</label>${seg('gt', s.gt, [['q', 'Questions'], ['m', 'Minutes'], ['h', 'Hours']])}<input id="f-gn" data-f="gn" type="number" inputmode="numeric" min="1" max="500" aria-label="Daily goal amount" value="${s.gn}">
-  <label>Daily reminder</label>${seg('rem', s.rem ? 'on' : 'off', [['on', 'On'], ['off', 'Off']])}<input id="f-rt" data-f="rt" type="time" aria-label="Reminder time" value="${esc(s.rt)}"><p class="mut sm">${window.DentApp ? 'Your phone will remind you every day at this time.' : window.DENT_WEB ? 'Daily notifications are not available in the web version.' : 'Phone notifications work in the phone app. This web preview saves your choice but cannot send them.'}</p>
-  <label>Color</label><div class="sw">${[['fresh', 'Fresh', '#0b72d9,#0aa391 60%,#ffc933 60%'], ['navy', 'Navy blue', '#12305f,#5f8fd6'], ['raspberry', 'Raspberry', '#b81f45,#ff9db3'], ['white', 'White & light', '#ffffff,#cfe0ee']].map(c => `<button data-set="color:${c[0]}" class="${s.color === c[0] ? 'on' : ''}" aria-pressed="${s.color === c[0]}"><i style="background:linear-gradient(90deg,${c[2]})"></i>${c[1]}</button>`).join('')}</div>
-  <label>Light or dark</label>${seg('theme', s.theme, [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']])}${s.color === 'white' ? '<p class="mut sm">The white color is always light.</p>' : ''}
+  </div><h2>Reminder</h2><div class="box"><label>Daily reminder</label>${seg('rem', s.rem ? 'on' : 'off', [['on', 'On'], ['off', 'Off']])}<input id="f-rt" data-f="rt" type="time" aria-label="Reminder time" value="${esc(s.rt)}"><p class="mut sm">${window.DentApp ? 'Your phone will remind you every day at this time.' : window.DENT_WEB ? 'Daily notifications are not available in the web version.' : 'Phone notifications work in the phone app. This web preview saves your choice but cannot send them.'}</p></div>
+  <h2>Appearance</h2><div class="box"><label>Color</label><div class="sw">${[['fresh', 'Fresh', '#0b72d9,#0aa391 60%,#ffc933 60%'], ['navy', 'Navy blue', '#12305f,#5f8fd6'], ['raspberry', 'Raspberry', '#b81f45,#ff9db3'], ['white', 'White & light', '#ffffff,#cfe0ee']].map(c => `<button data-set="color:${c[0]}" class="${s.color === c[0] ? 'on' : ''}" aria-pressed="${s.color === c[0]}"><i style="background:linear-gradient(90deg,${c[2]})"></i>${c[1]}</button>`).join('')}</div>
+  <label>Light or dark</label>${seg('theme', s.theme, [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']])}${s.color === 'white' ? '<p class="mut sm">The white color is always light.</p>' : ''}</div>
   <h2>Backup</h2><div class="row"><button class="b" data-a="copy">Copy my progress</button><button class="b" data-a="restore">Restore</button></div><div id="bk"></div><button class="b w" style="margin-top:10px;color:var(--bad)" data-a="reset">Erase all progress</button>`;
 };
 V.medals = () => {
   head('Medals', 'more');
-  return `<h1>${Object.keys(S.medals).length} of ${MED.length} medals</h1><div class="md" style="margin-top:18px">${MED.map(m => {
-    const on = S.medals[m[0]], [col, art] = m[4], c = on ? col : 'var(--card)', f = on ? '#fff' : 'var(--mut)';
-    return `<div class="${on ? 'on' : ''}"><svg viewBox="0 0 72 84" style="${on ? '' : 'opacity:.75'}" aria-hidden="true"><path d="M20 0h13l7 28H27zM52 0H39l-7 28h13z" fill="${on ? 'var(--red)' : 'var(--card)'}"/><circle cx="36" cy="52" r="31" fill="${c}"/><circle cx="36" cy="52" r="27" fill="none" stroke="${f}" stroke-opacity=".45" stroke-width="1.5"/>${art.replace(/F/g, f).replace(/B/g, c)}</svg>${m[1]}<br><span class="sm" style="font-weight:400">${m[2]}</span></div>`;
+  const got = Object.keys(S.medals).length, pc = Math.round(100 * got / MED.length);
+  return `<h1>${got} of ${MED.length} medals</h1><div class="bar big" role="progressbar" aria-label="Medals earned" aria-valuemin="0" aria-valuemax="${MED.length}" aria-valuenow="${got}"><i style="width:${pc}%"></i></div><div class="md">${MED.map(m => {
+    const on = S.medals[m[0]], [col, art] = m[4], c = on ? col : 'var(--medal)', f = on ? '#fff' : 'var(--medal-ink)';
+    return `<div class="${on ? 'on' : ''}"><svg viewBox="0 0 72 84" aria-hidden="true"><path d="M20 0h13l7 28H27zM52 0H39l-7 28h13z" fill="${on ? 'var(--red)' : 'var(--medal-line)'}"/><circle cx="36" cy="52" r="${on ? 31 : 30}" fill="${c}" ${on ? '' : 'stroke="var(--medal-line)" stroke-width="2"'}/><circle cx="36" cy="52" r="26.500" fill="none" stroke="${f}" stroke-opacity="${on ? .45 : .35}" stroke-width="1.500"/>${art.replace(/F/g, f).replace(/B/g, c)}</svg><b>${m[1]}</b><span>${m[2]}</span></div>`;
   }).join('')}</div>`;
 };
 /* ---------- study partners: private chat and groups of up to 5 ---------- */
@@ -360,7 +358,7 @@ function begin(k, then) {
   else if (m === 'keys' || m === 'rep') { ids = Q.filter(q => m === 'keys' ? q.sn : D.rep[q.id]).map(q => q.id); title = m === 'keys' ? 'Wrong in the official key' : 'Repeated questions'; i = Math.max(0, ids.findIndex(id => !S.ans[id])); }
   else { const l = m === 'topic' ? Q.filter(q => inT(q, a)) : Q; ids = l.map(q => q.id); title = m === 'topic' ? D.topics[a] : 'All questions'; i = l.findIndex(q => !S.ans[q.id]); if (i < 0) i = 0; }
   if (!ids.length) return toast('Answer a few questions first, then review them here.');
-  R = { ids, i, title, then, mode: m, topic: m === 'topic' ? a : '', back: m === 'stars' ? 'words' : tab[view] || view, score: 0, n: 0, ...clean() }; was(); go('card');
+  R = { ids, i, title, then, mode: m, topic: m === 'topic' ? a : '', back: m === 'stars' ? 'words' : view === 'mistakes' ? view : tab[view] || view, score: 0, n: 0, ...clean() }; was(); go('card');
 }
 const words = t => esc(t).replace(/[ა-ჰ]+(?:-[ა-ჰ]+)*/g, w => D.g[w] ? `<span class="wd${S.words[w] ? ' sv' : ''}${R?.word === w ? ' mk' : ''}" role="button" tabindex="0">${w}</span>` : w);
 const trd = (q, o) => { const l = R.tr; if (!l) return ''; const s = o === undefined ? (l === 'fa' ? q.f : q.e) : (l === 'fa' ? q.fo : q.eo)[o]; return `<div class="tr ${l === 'fa' ? 'fa' : ''}" lang="${l}">${esc(s)}</div>`; };
@@ -412,13 +410,17 @@ function bubble(el) {
   noteWord(el.textContent, R.ids[R.i]);
   document.body.append(b); el.classList.add('on');
   const r = el.getClientRects()[0], c = r.left + r.width / 2, W = document.documentElement.clientWidth, x = Math.max(10, Math.min(W - b.offsetWidth - 10, c - b.offsetWidth / 2));
-  b.style.left = x + 'px'; b.style.top = r.top + scrollY - b.offsetHeight - 10 + 'px'; b.style.setProperty('--x', c - x + 'px');
+  // Above the word if it fits between the word and the header (for the question text: and the row with the topic, star and translate sign), otherwise below.
+  const row = el.closest('.gq') && $('.q .top'), lim = Math.max($('header').getBoundingClientRect().bottom, row ? row.getBoundingClientRect().bottom : 0), dn = r.top - b.offsetHeight - 10 < lim;
+  b.classList.toggle('dn', dn);
+  b.style.left = x + 'px'; b.style.top = scrollY + (dn ? r.bottom + 10 : r.top - b.offsetHeight - 10) + 'px'; b.style.setProperty('--x', c - x + 'px');
 }
 
 /* ---------- draw and events ---------- */
 function draw(stay) {
   unbub(); $('#m').innerHTML = V[view](); const on = tab[view] || view;
-  $('#nv').innerHTML = NAV.map(n => `<a href="#${n[0]}" class="${on === n[0] ? 'on' : ''}">${ic(n[1])}${n[2]}</a>`).join('');
+  if (!$('#nv').children.length) $('#nv').innerHTML = NAV.map(n => `<a href="#${n[0]}"><span>${ic(n[1])}</span>${n[2]}</a>`).join('');  // built once, so the active pill can move smoothly
+  [...$('#nv').children].forEach((a, i) => { const now = on === NAV[i][0]; a.classList.toggle('on', now); now ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   if (!stay) scrollTo(0, 0);
 }
 const route = () => { const h = location.hash.slice(1); view = V[h] ? h : 'home'; if (gateOn() ? view !== 'privacy' : AUTH && !U && ['partners', 'room', 'rules'].includes(view)) view = 'account'; $('#dlg')?.remove(); ghost = {}; ghostQ = {}; document.body.classList.toggle('gate', gateOn()); draw(); };
