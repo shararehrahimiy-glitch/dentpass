@@ -8,7 +8,7 @@ const LN = { en: 'English', fa: 'فارسی' };
 
 /* ---------- saved state (this device only) ---------- */
 const SK = 'dentres.v1';
-const fresh = () => ({ set: { lang: 'en', exam: '', gt: 'q', gn: 20, theme: 'auto', color: 'fresh', rem: false, rt: '19:00', name: '' }, ans: {}, mist: [], days: {}, daily: {}, medals: {}, quiz: 0, perfect: 0, cleared: 0, intro: 0, nudge: '', rules: '', guest: false, words: {}, stars: {}, wl: '', v: 3 });
+const fresh = () => ({ set: { ui: 'en', lang: 'en', exam: '', gt: 'q', gn: 20, theme: 'auto', color: 'fresh', rem: false, rt: '19:00', name: '' }, ans: {}, mist: [], days: {}, daily: {}, medals: {}, quiz: 0, perfect: 0, cleared: 0, intro: 0, nudge: '', rules: '', guest: false, words: {}, stars: {}, wl: '', v: 3 });
 let S = fresh();
 const adopt = o => { const f = fresh(); S = { ...f, ...o, set: { ...f.set, ...(o.set || {}) }, v: 3 }; S.mist = S.mist.filter(id => byId[id]); S.words = Object.fromEntries(Object.entries(S.words || {}).filter(([w, x]) => D.g[w] && x && Array.isArray(x.q) && x.q.some(i => byId[i])).map(([w, x]) => [w, { t: +x.t || 0, q: x.q.filter(i => byId[i]) }])); S.stars = Object.fromEntries(Object.entries(S.stars || {}).filter(x => byId[x[0]])); if (!o.v && S.set.color === 'navy') S.set.color = 'fresh'; };
 try { const v = JSON.parse(localStorage.getItem(SK)); if (v) adopt(v); } catch (e) { }
@@ -32,13 +32,28 @@ const dl = k => (S.daily[ds()] || {})[k];
 const mark = k => { const t = ds(); S.daily[t] = { ...(S.daily[t] || {}), [k]: 1 }; };
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; } return a; };
 
+/* ---------- Georgian version ---------- texts: ka.js; explanations and clues: ka-data.js, loaded only when needed */
+const ka = () => S.set.ui === 'ka', KU = window.KA_UI;
+// Georgian dates are written by hand, because many phones have no Georgian date names
+const KM = 'იანვარი თებერვალი მარტი აპრილი მაისი ივნისი ივლისი აგვისტო სექტემბერი ოქტომბერი ნოემბერი დეკემბერი'.split(' '), KD = 'კვი ორშ სამ ოთხ ხუთ პარ შაბ'.split(' ');
+const fmt = (d, o) => !ka() ? d.toLocaleString('en-US', o) : [o.weekday && KD[d.getDay()], o.day && `${d.getDate()} ${o.month === 'long' ? KM[d.getMonth()] : KM[d.getMonth()].slice(0, 3)}${o.year ? ' ' + d.getFullYear() : ''}`, o.hour && String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')].filter(Boolean).join(', ');
+const tr = s => { if (!ka()) return s; const t = s.trim(); if (!t) return s; let v = KU.T[t]; if (v === undefined) for (const [re, to] of KU.P) { const m = t.match(re); if (m) { const w = typeof to === 'function' ? to(...m) : to.replace(/([$~])(\d)/g, (_, c, n) => c === '$' ? m[n] : tr(m[n])); if (w !== t) { v = w; break; } } } return v === undefined ? s : s.match(/^\s*/)[0] + v + s.match(/\s*$/)[0]; };
+const USER = '.pr>b,#ms>div,.geo,[data-user]';  // texts written by people, and the questions, stay as they are
+function loc(el) {
+  if (!ka() || !el) return; const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n;
+  while (n = w.nextNode()) if (/[A-Za-z]/.test(n.data) && !n.parentElement.matches(USER)) { const v = tr(n.data); if (v !== n.data) n.data = v; }
+  for (const e of el.querySelectorAll('[aria-label],[placeholder]')) for (const a of ['aria-label', 'placeholder']) if (e.hasAttribute(a)) e.setAttribute(a, tr(e.getAttribute(a)));
+}
+const kaData = () => { if (!ka() || window.KA || $('#kad')) return; const x = document.createElement('script'); x.id = 'kad'; x.src = 'ka-data.js'; x.onload = () => { if (view === 'card') draw(1); }; x.onerror = () => x.remove(); document.head.append(x); };
+const setUi = () => { document.documentElement.lang = S.set.ui; $('#nv').innerHTML = ''; $('nav').setAttribute('aria-label', ka() ? tr('Main') : 'Main'); kaData(); try { window.DentApp?.setLang?.(S.set.ui); } catch (e) { } };
+
 /* ---------- icons ---------- */
 const svgIc = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, ic = n => svgIc(window.ICONS[n]);  // drawings: icons.js
 
 /* ---------- shell ---------- */
 let view = 'home', timer;
-const toast = t => { $('#toast').textContent = t; clearTimeout(timer); timer = setTimeout(() => $('#toast').textContent = '', 2200); };
-const nice = (d, o = {}) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', ...o });
+const toast = t => { $('#toast').textContent = tr(t); clearTimeout(timer); timer = setTimeout(() => $('#toast').textContent = '', 2200); };
+const nice = (d, o = {}) => fmt(d, { month: 'short', day: 'numeric', year: 'numeric', ...o });
 const ago = t => { const n = Math.round((at(ds()) - at(ds(new Date(t)))) / 864e5); return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n + ' days ago'; };
 const lastRead = t => t ? `Last read: ${nice(new Date(t))} (${ago(t)})` : 'First time reading';
 const head = (t, back) => $('#hd').innerHTML = (back ? `<a class="ic" href="#${back}" aria-label="Back">${ic('back')}</a>` : '') + `<b>${esc(t)}</b>` + (view === 'home' ? `<time datetime="${ds()}">${nice(new Date(), { weekday: 'short' })}</time>` : '');
@@ -95,17 +110,17 @@ let ghostQ = {}, savedTab = 'w';
 const nStars = () => Object.keys(S.stars).length, starIds = () => Object.entries(S.stars).sort((a, b) => b[1] - a[1]).map(x => +x[0]);
 const starQ = id => { const t = S.stars[id]; if (t) { ghostQ[id] = t; delete S.stars[id]; } else S.stars[id] = ghostQ[id] || Date.now(); save(); toast(t ? 'Removed from Starred questions' : 'Added to Starred questions'); };
 const starQBtn = id => `<button class="st ${S.stars[id] ? 'on' : ''}" data-sq="${id}" aria-pressed="${!!S.stars[id]}" aria-label="${S.stars[id] ? 'Remove the star from this question' : 'Star this question'}">${ic('star')}</button>`;
-const savedLi = () => li('words', 'star', 'Saved', 'Words and questions you marked with a star', nWords() + nStars() || '');
+const savedLi = () => li('words', 'star', 'Saved', 'Words and questions you marked with a star', (ka() ? 0 : nWords()) + nStars() || '');
 V.words = () => {
-  head('Saved', 'study');
+  head('Saved', 'study'); if (ka()) return savedQs();
   return `<div class="tabs">${[['w', 'Words', nWords()], ['q', 'Questions', nStars()]].map(([k, t, n]) => `<button data-sv="${k}" class="${savedTab === k ? 'on' : ''}" aria-pressed="${savedTab === k}">${ic('star')}${t} (${n})</button>`).join('')}</div>` + (savedTab === 'w' ? savedWords() : savedQs());
 };
 const langSeg = (l, t) => `<p class="mut sm" style="margin-top:6px">${t}</p><div class="seg">${['fa', 'en'].map(k => `<button data-wl="${k}" class="${l === k ? 'on' : ''}" aria-pressed="${l === k}">${LN[k]}</button>`).join('')}</div>`;
 const savedQs = () => {
   const l = wLang(), L = Object.entries({ ...ghostQ, ...S.stars }).sort((a, b) => b[1] - a[1]).map(x => byId[x[0]]);
   if (!L.length) return `<h1>No starred questions yet</h1><p style="margin:8px 0 16px">Tap the star at the top of a question you want to read again. It appears here.</p><a class="b p w" href="#study">Go to Study</a>`;
-  return `<h1>${nStars()} starred question${nStars() === 1 ? '' : 's'}</h1>${nStars() ? '<button class="b p w" style="margin:12px 0" data-go="stars">Study all starred questions</button>' : ''}${langSeg(l, 'Show translations in')}
-  <div style="margin-top:14px">${L.map(q => `<div class="vw"><button class="vo" data-oq="${q.id}"><b class="geo" lang="ka" style="font-size:16px">${esc(q.g)}</b><span class="${l === 'fa' ? 'fa' : ''}" lang="${l}"${l === 'fa' ? ' style="text-align:right"' : ''}>${esc(l === 'fa' ? q.f : q.e)}</span><small class="mut">Question ${q.id} \u00b7 ${lastRead(S.ans[q.id]?.t)}</small></button>${starQBtn(q.id)}</div>`).join('')}</div>`;
+  return `<h1>${nStars()} starred question${nStars() === 1 ? '' : 's'}</h1>${nStars() ? '<button class="b p w" style="margin:12px 0" data-go="stars">Study all starred questions</button>' : ''}${ka() ? '' : langSeg(l, 'Show translations in')}
+  <div style="margin-top:14px">${L.map(q => `<div class="vw"><button class="vo" data-oq="${q.id}"><b class="geo" lang="ka" style="font-size:16px">${esc(q.g)}</b>${ka() ? '' : `<span class="${l === 'fa' ? 'fa' : ''}" lang="${l}"${l === 'fa' ? ' style="text-align:right"' : ''}>${esc(l === 'fa' ? q.f : q.e)}</span>`}<small class="mut">Question ${q.id} \u00b7 ${lastRead(S.ans[q.id]?.t)}</small></button>${starQBtn(q.id)}</div>`).join('')}</div>`;
 };
 const savedWords = () => {
   const l = wLang(), W = Object.entries({ ...ghost, ...S.words }).sort((a, b) => b[1].t - a[1].t);
@@ -128,14 +143,14 @@ V.review = () => {
   head('Review'); const l = Object.entries(S.ans).filter(x => byId[x[0]]).sort((a, b) => b[1].t - a[1].t);
   if (!l.length) return revTabs() + `<h1>Nothing to review yet</h1><p class="mut" style="margin:8px 0 16px">Every question you answer is kept here, so you can go over it again.</p><button class="b p" data-go="all">Start studying</button>`;
   const g = {}; for (const [id, a] of l) { const k = ds(new Date(a.t)); (g[k] ||= []).push([id, a]); }
-  const nm = k => k === ds() ? 'Today' : k === plus(ds(), -1) ? 'Yesterday' : at(k).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+  const nm = k => k === ds() ? 'Today' : k === plus(ds(), -1) ? 'Yesterday' : fmt(at(k), { month: 'long', day: 'numeric' });
   return revTabs() + `<h1>${l.length} question${l.length === 1 ? '' : 's'} read</h1><div class="row" style="margin-top:14px"><button class="b p" data-go="rand">${Math.min(10, l.length)} random</button><button class="b" data-go="rev">All, oldest first</button></div>` +
-    Object.entries(g).slice(0, 14).map(([k, v]) => `<h2>${nm(k)}</h2>` + v.slice(0, 40).map(([id, a]) => { const q = byId[id]; return `<button class="li" data-go="one:${id}"><span><b class="geo">${esc(q.g)}</b><small>${esc(q.e)}</small><small>${lastRead(a.t)}</small></span><em style="color:var(--${a.last ? 'ok' : 'bad'})">${a.last ? 'Right' : 'Wrong'}</em></button>`; }).join('')).join('');
+    Object.entries(g).slice(0, 14).map(([k, v]) => `<h2>${nm(k)}</h2>` + v.slice(0, 40).map(([id, a]) => { const q = byId[id]; return `<button class="li" data-go="one:${id}"><span><b class="geo">${esc(q.g)}</b>${ka() ? '' : `<small>${esc(q.e)}</small>`}<small>${lastRead(a.t)}</small></span><em style="color:var(--${a.last ? 'ok' : 'bad'})">${a.last ? 'Right' : 'Wrong'}</em></button>`; }).join('')).join('');
 };
 V.mistakes = () => {
   head('Review');
   if (!S.mist.length) return revTabs() + `<h1>No mistakes waiting</h1><p class="mut" style="margin:8px 0 16px">When you answer a question wrong, it is saved here until you tell the app you have learned it.</p><button class="b p" data-go="all">Start studying</button>`;
-  return revTabs() + `<h1>${S.mist.length} to learn</h1><p class="mut" style="margin:8px 0 14px">After each question the app asks if you need to come back to it. Choose No and it leaves this list.</p><button class="b p w" data-go="mist">Practice my mistakes</button>` + S.mist.map(id => { const q = byId[id]; return q ? `<button class="li" data-go="one:${id}"><span><b class="geo">${esc(q.g)}</b><small>${esc(q.e)}</small><small>${lastRead(S.ans[id]?.t)}</small></span></button>` : ''; }).join('');
+  return revTabs() + `<h1>${S.mist.length} to learn</h1><p class="mut" style="margin:8px 0 14px">After each question the app asks if you need to come back to it. Choose No and it leaves this list.</p><button class="b p w" data-go="mist">Practice my mistakes</button>` + S.mist.map(id => { const q = byId[id]; return q ? `<button class="li" data-go="one:${id}"><span><b class="geo">${esc(q.g)}</b>${ka() ? '' : `<small>${esc(q.e)}</small>`}<small>${lastRead(S.ans[id]?.t)}</small></span></button>` : ''; }).join('');
 };
 V.plan = () => {
   head('Plan & progress');
@@ -144,7 +159,7 @@ V.plan = () => {
   return `<h1>${d === null ? 'When is your exam?' : d > 0 ? `${d} day${d === 1 ? '' : 's'} to your exam` : d === 0 ? 'Your exam is today' : 'Your exam date has passed'}</h1>
   <p class="mut" style="margin:8px 0">${d > 0 ? (rem ? `${rem} unread questions in the app: about ${Math.ceil(rem / d)} a day.` : 'You have read every question in the app. Keep reviewing.') : 'Set the date to get a daily pace.'}</p><a class="b" href="#prefs">Change date, goal or reminder</a>
   <h2>Today</h2><div class="box" style="margin:0"><b>${goalNow()} of ${goalMin()} ${S.set.gt === 'q' ? 'questions' : 'minutes'}</b><div class="bar"><i style="width:${goalPct()}%"></i></div></div>
-  <h2>Last 7 days</h2><div class="box wk">${ks.map(k => `<div>${u(k)}<i style="height:${Math.round(78 * u(k) / mx)}px"></i>${at(k).toLocaleDateString('en-US', { weekday: 'short' })}</div>`).join('')}</div>
+  <h2>Last 7 days</h2><div class="box wk">${ks.map(k => `<div>${u(k)}<i style="height:${Math.round(78 * u(k) / mx)}px"></i>${fmt(at(k), { weekday: 'short' })}</div>`).join('')}</div>
   <h2>Progress by topic</h2><div class="box pt">${Object.entries(D.topics).map(([k, t]) => { const l = Q.filter(q => inT(q, k)), n = l.filter(q => S.ans[q.id]?.last).length; return `<div class="${l.length ? '' : 'dim'}"><p>${esc(t)}: <b>${l.length ? `${n} of ${l.length}</b> correct last time` : 'coming soon</b>'}</p><div class="bar"><i style="width:${l.length ? 100 * n / l.length : 0}%"></i></div></div>`; }).join('')}</div>
   <p style="margin-top:18px">Overall accuracy: <b>${tot[0] ? Math.round(100 * tot[1] / tot[0]) + '%' : 'no answers yet'}</b></p>`;
 };
@@ -152,9 +167,10 @@ let stats = null, asked = 0;
 const askStats = async () => { if (!AUTH || !U || Date.now() - asked < 60000) return; asked = Date.now(); try { stats = await rpc('owner_stats'); if (stats && view === 'more') draw(1); } catch (e) { } };
 V.more = () => { head('More'); askStats(); return `<h1>More</h1>` + (stats && U ? `<p class="mut sm" id="os" style="margin:4px 0 10px">${stats.users} registered user${stats.users === 1 ? '' : 's'}, ${stats.week} new this week. Only you can see this.</p>` : '') + li('account', 'user', 'Account', U ? esc(U.email) : 'Register with your email') + li('prefs', 'gear', 'Settings', 'Language, exam date, goal, reminder') + li('plan', 'plan', 'Plan & progress', 'Countdown, daily goal, results') + savedLi() + li('medals', 'medal', 'Medals', 'What you have earned') + li('partners', 'people', 'Study partners', 'Find people and chat') + li('sources', 'link', 'Official exam sources', 'Ministry pages and the question bank') + li('contact', 'mail', 'Feedback & contact', 'Report an error or send an idea') + li('support', 'heart', window.DENT_IOS ? 'About DentPass' : 'Support DentPass', window.DENT_IOS ? 'Free for everyone' : 'Free for everyone, kept going by your help') + li('privacy', 'lock', 'Privacy', 'What is stored and where'); };
 const seg = (id, v, o) => `<div class="seg" id="${id}">${o.map(([k, t]) => `<button data-set="${id}:${k}" class="${v === k ? 'on' : ''}" aria-pressed="${v === k}">${t}</button>`).join('')}</div>`;
+const uiSeg = () => seg('ui', S.set.ui, [['en', 'English'], ['ka', 'ქართული']]);
 V.prefs = () => {
   head('Settings', 'more'); const s = S.set;
-  return `<h1>Settings</h1><h2>Language</h2><div class="box"><label>Default translation language</label>${seg('lang', s.lang, [['en', 'English'], ['fa', 'فارسی']])}<p class="mut sm">Used for the translate button and for word meanings.</p></div>
+  return `<h1>Settings</h1><h2>Language</h2><div class="box"><label>App language</label>${uiSeg()}${ka() ? '</div>' : `<label>Default translation language</label>${seg('lang', s.lang, [['en', 'English'], ['fa', 'فارسی']])}<p class="mut sm">Used for the translate button and for word meanings.</p></div>`}
   <h2>You and your exam</h2><div class="box"><label for="f-name">Your name (optional)</label><input id="f-name" data-f="name" maxlength="24" value="${esc(s.name)}"><label for="f-exam">Exam date</label><input id="f-exam" data-f="exam" type="date" value="${esc(s.exam)}">
   <label>Daily goal</label>${seg('gt', s.gt, [['q', 'Questions'], ['m', 'Minutes'], ['h', 'Hours']])}<input id="f-gn" data-f="gn" type="number" inputmode="numeric" min="1" max="500" aria-label="Daily goal amount" value="${s.gn}">
   </div><h2>Reminder</h2><div class="box"><label>Daily reminder</label>${seg('rem', s.rem ? 'on' : 'off', [['on', 'On'], ['off', 'Off']])}<input id="f-rt" data-f="rt" type="time" aria-label="Reminder time" value="${esc(s.rt)}"><p class="mut sm">${window.DentApp ? 'Your phone will remind you every day at this time.' : window.DENT_WEB ? 'Daily notifications are not available in the web version.' : 'Phone notifications work in the phone app. This web preview saves your choice but cannot send them.'}</p></div>
@@ -193,7 +209,7 @@ V.partners = () => {
   if (!S.rules) return V.rules();
   if (C.err && !C.me) return `<h1>Study partners</h1><p role="alert" style="margin:10px 0">${esc(C.err)}</p><button class="b" data-a="resync">Try again</button>`;
   if (C.me === undefined) { sync(); return '<h1>Study partners</h1><p style="margin-top:10px">Connecting...</p>'; }
-  if (!C.me || C.form) { const m = C.me || { name: '', exam: '', bio: '', open: true }; return `<h1>Your partner profile</h1><p class="mut" style="margin-top:6px">Do not use your real name. A nickname is enough.</p><label for="p-name">Nickname</label><input id="p-name" maxlength="20" value="${esc(m.name)}"><label for="p-exam">Exam session</label><select id="p-exam">${['Not decided yet', ...sessions()].map(x => `<option ${x === m.exam ? 'selected' : ''}>${x}</option>`).join('')}</select><label for="p-bio">Short bio (optional)</label><input id="p-bio" maxlength="200" placeholder="I study every evening at 9" value="${esc(m.bio)}"><label class="ck"><input type="checkbox" id="p-open" ${m.open ? 'checked' : ''}><span>Show me in the partner list</span></label><button class="b p w" style="margin-top:16px" data-a="saveprof">Save</button>`; }
+  if (!C.me || C.form) { const m = C.me || { name: '', exam: '', bio: '', open: true }; return `<h1>Your partner profile</h1><p class="mut" style="margin-top:6px">Do not use your real name. A nickname is enough.</p><label for="p-name">Nickname</label><input id="p-name" maxlength="20" value="${esc(m.name)}"><label for="p-exam">Exam session</label><select id="p-exam">${['Not decided yet', ...sessions()].map(x => `<option value="${x}" ${x === m.exam ? 'selected' : ''}>${x}</option>`).join('')}</select><label for="p-bio">Short bio (optional)</label><input id="p-bio" maxlength="200" placeholder="I study every evening at 9" value="${esc(m.bio)}"><label class="ck"><input type="checkbox" id="p-open" ${m.open ? 'checked' : ''}><span>Show me in the partner list</span></label><button class="b p w" style="margin-top:16px" data-a="saveprof">Save</button>`; }
   const ask = C.rooms.filter(r => r.st === 'ask'), inn = C.rooms.filter(r => r.st === 'in'), T = [['find', 'Partners'], ['dm', 'Chats'], ['group', 'Groups']], cnt = k => C.rooms.filter(r => r.kind === k && (r.st === 'ask' || r.new)).length;
   let h = `<div class="tabs">${T.map(([k, t]) => `<button data-tab="${k}" class="${C.tab === k ? 'on' : ''}">${t}${k !== 'find' && cnt(k) ? ` <span class="n">${cnt(k)}</span>` : ''}</button>`).join('')}</div>`;
   if (C.tab === 'find') h += (C.list.length ? C.list.map(p => { const r = C.rooms.find(r => r.kind === 'dm' && r.who.some(w => w.id === p.id)); return `<div class="pr"><b>${esc(p.name)}</b> <span class="mut sm">${esc(p.exam)}</span><p>${esc(p.bio)}</p><p class="mut sm">Last active: ${nice(at(p.seen))}</p><div class="row">${r ? `<button class="b" data-room="${r.id}">Open chat</button>` : `<button class="b p" data-a="askdm" data-id="${p.id}">Ask to chat</button>`}<button class="b" data-a="pmenu" data-id="${p.id}" data-name="${esc(p.name)}">Block or report</button></div></div>`; }).join('') : '<p style="margin:14px 0">No one is here yet. Send the app to your classmates.</p>') + (C.blocks.length ? `<h2>Blocked</h2>${C.blocks.map(b => `<div class="pr row"><b>${esc(b.name)}</b><button class="b" data-a="unblock" data-id="${b.id}">Unblock</button></div>`).join('')}` : '');
@@ -214,8 +230,8 @@ V.room = () => {
   const wait = !g && r.who.some(w => w.st === 'ask');
   return `<div class="row" style="margin-top:8px">${g ? `<button class="b" id="mc" data-a="members">Members (${r.who.filter(w => w.st === 'in').length} of 5)</button>` : `<button class="b" data-a="pmenu" data-id="${r.who.find(w => w.id !== U.id)?.id}" data-name="${esc(rname(r))}">Block or report</button><button class="b" data-a="leave">Delete chat</button>`}</div>${wait ? '<p class="note">Your request was sent. You can write more when they accept.</p>' : ''}<div id="ms">${msHtml(g)}</div>${wait ? '' : '<form id="sf"><div><input id="mt" maxlength="1000" autocomplete="off" aria-label="Message" placeholder="Message"><button class="b p">Send</button></div></form>'}`;
 };
-const msHtml = g => C.msgs.map(m => `<div class="${m.uid === U.id ? 'me' : ''}">${g && m.uid !== U.id ? `<small>${esc(m.name)}</small>` : ''}${esc(m.body)}<small>${new Date(m.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} <button data-a="${m.uid === U.id ? 'mdel' : 'mrep'}" data-id="${m.id}">${m.uid === U.id ? 'Delete' : 'Report'}</button></small></div>`).join('') || '<p class="mut">No messages yet. Say hello!</p>';
-async function pull() { if (view !== 'room' || !C.id || C.pick) return; const id = C.id; try { const m = await rpc('msgs_get', { p_room: id, p_after: 0 }); if (id !== C.id || view !== 'room' || !$('#ms')) return; const old = C.msgs.map(x => x.id).join(), now = m.map(x => x.id).join(); C.msgs = m; C.rooms = await rpc('rooms_get'); const rm = room(); if ($('#mc') && rm) $('#mc').textContent = `Members (${rm.who.filter(w => w.st === 'in').length} of 5)`; if (old !== now || !m.length) { $('#ms').innerHTML = msHtml(room()?.kind === 'group'); scrollTo(0, document.body.scrollHeight); } } catch (e) { if (e.why === 'gone') { toast(e.message); go('partners'); } } }
+const msHtml = g => C.msgs.map(m => `<div class="${m.uid === U.id ? 'me' : ''}">${g && m.uid !== U.id ? `<small>${esc(m.name)}</small>` : ''}${esc(m.body)}<small>${fmt(new Date(m.at), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} <button data-a="${m.uid === U.id ? 'mdel' : 'mrep'}" data-id="${m.id}">${m.uid === U.id ? 'Delete' : 'Report'}</button></small></div>`).join('') || '<p class="mut">No messages yet. Say hello!</p>';
+async function pull() { if (view !== 'room' || !C.id || C.pick) return; const id = C.id; try { const m = await rpc('msgs_get', { p_room: id, p_after: 0 }); if (id !== C.id || view !== 'room' || !$('#ms')) return; const old = C.msgs.map(x => x.id).join(), now = m.map(x => x.id).join(); C.msgs = m; C.rooms = await rpc('rooms_get'); const rm = room(); if ($('#mc') && rm) $('#mc').textContent = tr(`Members (${rm.who.filter(w => w.st === 'in').length} of 5)`); if (old !== now || !m.length) { $('#ms').innerHTML = msHtml(room()?.kind === 'group'); loc($('#ms')); scrollTo(0, document.body.scrollHeight); } } catch (e) { if (e.why === 'gone') { toast(e.message); go('partners'); } } }
 const openRoom = id => { C.id = id; C.msgs = []; C.pick = 0; go('room'); pull(); };
 const whyDlg = (uid, rm, body, name) => { C.rep = { p_uid: uid, p_room: rm, p_text: body }; dialog(`<h2 id="dt" style="margin:0">Report ${esc(name)}</h2><p>Why are you reporting?</p>${['Insult or harassment', 'Ads or spam', 'Sexual talk', 'Racism or hate', 'Something else'].map(w => `<button class="b w" style="margin-top:6px" data-a="dorep" data-id="${w}">${w}</button>`).join('')}<button class="b w" style="margin-top:14px" data-a="nodel">Cancel</button>`); };
 const PAR = {
@@ -275,7 +291,7 @@ V.account = () => {
   if (U) return `<h1>Your account</h1><div class="box"><b>${esc(U.email)}</b><p class="mut">${U.phone ? esc(U.phone) : 'No phone number'}</p></div><button class="b w" style="margin-top:12px" data-a="signout">Sign out</button><button class="b w" style="margin-top:10px;color:var(--bad)" data-a="delacc">Delete my account</button>`;
   const err = G.err ? `<p role="alert" style="color:var(--bad);font-weight:600;margin-top:12px">${esc(G.err)}</p>` : '';
   if (G.step === 'code') return `<h1>Check your email</h1><p style="margin-top:8px">We sent a code to <b>${esc(G.email)}</b>. If you do not see it, look in the spam folder.</p><label for="g-code">Code</label><input id="g-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" style="font-size:28px;letter-spacing:8px;text-align:center">${err}<button class="b p w" style="margin-top:14px" data-a="verify" ${G.busy ? 'disabled' : ''}>${G.busy ? 'Checking...' : 'Confirm'}</button><div class="row" style="margin-top:10px"><button class="b" data-a="chmail">Change email</button><button class="b" data-a="sendcode" ${G.busy ? 'disabled' : ''}>Send a new code</button></div>`;
-  return webHint() + `<h1>Register or sign in</h1><p style="margin-top:8px">We send a code to your email to confirm it is yours. No password needed.</p>${AUTH ? '' : '<div class="note"><b>Preview</b>Registration works in the phone app. This web preview cannot connect to the server.</div>'}
+  return webHint() + (gate ? `<div style="margin-bottom:20px">${uiSeg()}</div>` : '') + `<h1>Register or sign in</h1><p style="margin-top:8px">We send a code to your email to confirm it is yours. No password needed.</p>${AUTH ? '' : '<div class="note"><b>Preview</b>Registration works in the phone app. This web preview cannot connect to the server.</div>'}
   <label for="g-email">Email</label><input id="g-email" type="email" autocomplete="email" inputmode="email" value="${esc(G.email)}"><label for="g-phone">Phone number (optional)</label><input id="g-phone" type="tel" autocomplete="tel" placeholder="+995 ..." value="${esc(G.phone)}">
   <label class="ck"><input type="checkbox" id="g-ok" ${G.ok ? 'checked' : ''}><span>I agree that DentPass GE stores my email, and my phone number if I give it, as described in <a href="#privacy">Privacy</a>.</span></label><label class="ck"><input type="checkbox" id="g-news" ${G.news ? 'checked' : ''}><span>Email me news about the app and the exam (optional).</span></label>${err}<button class="b p w" style="margin-top:16px" data-a="sendcode" ${G.busy ? 'disabled' : ''}>${G.busy ? 'Sending...' : 'Send code'}</button>${gate && GUEST ? '<button class="b w" style="margin-top:10px" data-a="guest">Continue without an account</button><p class="mut sm" style="margin-top:10px">You need an account only for Study partners. You can register later under More.</p>' : ''}`;
 };
@@ -334,7 +350,7 @@ let R = null; // {ids, i, mode, score, pick, tr, tb, ex, cl, done}
 const revList = () => Object.entries(S.ans).sort((a, b) => a[1].t - b[1].t).map(x => +x[0]).filter(id => byId[id]);
 const clean = () => ({ pick: -1, tr: '', tb: 0, ex: 0, cl: 0, asked: 0, was: 0 });
 const was = () => { R.was = S.ans[R.ids[R.i]]?.t || 0; };
-const dialog = h => { $('#dlg')?.remove(); const d = document.createElement('div'); d.id = 'dlg'; d.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="dt">${h}</div>`; document.body.append(d); d.querySelector('button').focus(); };
+const dialog = h => { $('#dlg')?.remove(); const d = document.createElement('div'); d.id = 'dlg'; d.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="dt">${h}</div>`; document.body.append(d); loc(d); d.querySelector('button').focus(); };
 /* Once a day, before new questions, suggest a look at older ones. */
 function start(k) {
   const old = revList().filter(id => ds(new Date(S.ans[id].t)) < ds()).length;
@@ -360,18 +376,18 @@ function begin(k, then) {
   if (!ids.length) return toast('Answer a few questions first, then review them here.');
   R = { ids, i, title, then, mode: m, topic: m === 'topic' ? a : '', back: m === 'stars' ? 'words' : view === 'mistakes' ? view : tab[view] || view, score: 0, n: 0, ...clean() }; was(); go('card');
 }
-const words = t => esc(t).replace(/[ა-ჰ]+(?:-[ა-ჰ]+)*/g, w => D.g[w] ? `<span class="wd${S.words[w] ? ' sv' : ''}${R?.word === w ? ' mk' : ''}" role="button" tabindex="0">${w}</span>` : w);
+const words = t => ka() ? esc(t) : esc(t).replace(/[ა-ჰ]+(?:-[ა-ჰ]+)*/g, w => D.g[w] ? `<span class="wd${S.words[w] ? ' sv' : ''}${R?.word === w ? ' mk' : ''}" role="button" tabindex="0">${w}</span>` : w);
 const trd = (q, o) => { const l = R.tr; if (!l) return ''; const s = o === undefined ? (l === 'fa' ? q.f : q.e) : (l === 'fa' ? q.fo : q.eo)[o]; return `<div class="tr ${l === 'fa' ? 'fa' : ''}" lang="${l}">${esc(s)}</div>`; };
 V.card = () => {
   if (!R) { setTimeout(() => go('study')); return ''; }
   head(R.title, R.back);
   if (R.done) return `<h1>${R.mode === 'quiz' ? `${R.score} of ${R.n} correct` : 'Session finished'}</h1><p style="margin:10px 0 18px">${R.mode === 'quiz' ? '' : `${R.score} of ${R.n} correct. `}${S.mist.length ? `${S.mist.length} question${S.mist.length === 1 ? ' is' : 's are'} waiting in Mistakes.` : 'Nothing is waiting in Mistakes.'}</p><div class="row">${R.then ? `<button class="b p" data-go="${R.then}">Continue to new questions</button>` : ''}<a class="b ${R.then ? '' : 'p'}" href="#home">Home</a>${S.mist.length ? '<a class="b" href="#mistakes">Open Mistakes</a>' : ''}</div>`;
-  const q = byId[R.ids[R.i]], a = R.pick >= 0, hit = i => i === q.k || i === q.k2, right = hit(R.pick), inM = S.mist.includes(q.id), L = i => `<span class="geo">${KEYS[i]}</span>`;
-  const keyNote = q.sn ? `<div class="note"><b>The official key differs from the science</b>${esc(q.sn)}<br>Scientifically best option: <b style="display:inline">${KEYS[q.s]}) ${esc(q.eo[q.s])}</b><br>To get the point in the exam, choose the key's answer: <b style="display:inline">${KEYS[q.k]}) ${esc(q.eo[q.k])}</b></div>` : '';
+  const q = byId[R.ids[R.i]], K = ka() && window.KA?.[q.id], eo = ka() ? q.go : q.eo, a = R.pick >= 0, hit = i => i === q.k || i === q.k2, right = hit(R.pick), inM = S.mist.includes(q.id), L = i => `<span class="geo">${KEYS[i]}</span>`;
+  const keyNote = q.sn ? `<div class="note"><b>The official key differs from the science</b>${esc(K?.[2] || q.sn)}<br>Scientifically best option: <b style="display:inline">${KEYS[q.s]}) ${esc(eo[q.s])}</b><br>To get the point in the exam, choose the key's answer: <b style="display:inline">${KEYS[q.k]}) ${esc(eo[q.k])}</b></div>` : '';
   return `<div class="top sm mut"><span>${R.i + 1} of ${R.ids.length}</span>Bank no. ${q.id}</div><div class="bar"><i style="width:${100 * (R.i + (a ? 1 : 0)) / R.ids.length}%"></i></div>
   ${S.intro < 3 && !a ? `<p class="mut sm" style="margin-top:10px">Tap a word for its meaning, then the star to save it. Tap ა ბ გ დ to answer. Hold the translate sign for 1 second to choose the language.</p>` : ''}
   ${R.word ? `<div class="pn wp"><div><b class="geo" lang="ka">${R.word}</b><span class="${wLang() === 'fa' ? 'fa' : ''}" lang="${wLang()}">${esc(mean(R.word, wLang()))}</span></div>${starBtn(R.word)}</div>` : ''}
-  <section class="q"><div class="top" style="position:relative"><span class="sm mut">${esc(D.topics[R.topic || q.c])}</span>${starQBtn(q.id)}<button class="ic ${R.tr ? 'on' : ''}" id="tr" aria-label="Translate. Hold one second to choose the language" aria-pressed="${!!R.tr}">${ic('tr')}</button>${R.tb ? `<div id="tb">${['en', 'fa'].map(l => `<button data-tl="${l}" class="${(R.tr || S.set.lang) === l ? 'on' : ''}">${LN[l]}${l === S.set.lang ? '<small>Default</small>' : ''}</button>`).join('')}</div>` : ''}</div>
+  <section class="q"><div class="top" style="position:relative"><span class="sm mut">${esc(D.topics[R.topic || q.c])}</span>${starQBtn(q.id)}${ka() ? '' : `<button class="ic ${R.tr ? 'on' : ''}" id="tr" aria-label="Translate. Hold one second to choose the language" aria-pressed="${!!R.tr}">${ic('tr')}</button>`}${R.tb ? `<div id="tb">${['en', 'fa'].map(l => `<button data-tl="${l}" class="${(R.tr || S.set.lang) === l ? 'on' : ''}">${LN[l]}${l === S.set.lang ? '<small>Default</small>' : ''}</button>`).join('')}</div>` : ''}</div>
   <div class="gq" lang="ka">${words(q.g)}</div>${trd(q)}<div class="lr">${ic('clock')}${lastRead(R.was)}</div></section>
   ${q.go.map((o, i) => `<div class="o ${a && hit(i) ? 'ok' : a && i === R.pick ? 'no' : ''}"><button data-pick="${i}" aria-label="Choose option ${KEYS[i]}" ${a ? 'disabled' : ''}>${KEYS[i]}</button><div><span lang="ka" class="geo">${words(o)}</span>${trd(q, i)}${a && hit(i) ? '<div class="tag" style="color:var(--ok)">Correct in the official key</div>' : a && i === R.pick ? '<div class="tag" style="color:var(--bad)">Your answer</div>' : ''}</div></div>`).join('')}
   ${a ? keyNote : ''}
@@ -380,7 +396,7 @@ V.card = () => {
   ${D.rep[q.id] ? `<p class="mut sm" style="margin-top:10px"><b>Repeated:</b> this question is in the official bank twice, as no. ${q.id} and no. ${D.rep[q.id]}.</p>` : ''}
   ${q.t.length > 1 ? `<p class="mut sm" style="margin-top:10px"><b>Note:</b> this question is also in ${q.t.filter(x => x !== (R.topic || q.c)).map(x => esc(D.topics[x])).join(' and ')}.</p>` : ''}
   <div class="row" style="margin-top:12px"><button class="b" data-a="ex" aria-expanded="${!!R.ex}">${ic('book')}Explanation</button><button class="b" data-a="cl" aria-expanded="${!!R.cl}">${ic('bulb')}Clue</button></div>
-  ${R.cl ? `<div class="pn"><b>Clue</b>${esc(q.cl)}</div>` : ''}${R.ex ? `<div class="pn"><b>Why ${KEYS[q.k]}) ${esc(q.eo[q.k])}</b>${esc(q.x)}</div>${a ? '' : keyNote}` : ''}
+  ${R.cl ? `<div class="pn"><b>Clue</b>${esc(K ? K[1] : q.cl)}</div>` : ''}${R.ex ? `<div class="pn"><b>Why ${KEYS[q.k]}) ${esc(eo[q.k])}</b>${esc(K ? K[0] : q.x)}</div>${a ? '' : keyNote}` : ''}
   <div class="row" style="margin-top:12px">${R.i ? '<button class="b" data-a="prev">Previous</button>' : ''}<button class="b ${a ? 'p' : ''}" data-a="next">${R.i + 1 === R.ids.length ? 'Finish' : a ? 'Next' : 'Skip'}</button></div>`;
 };
 function pick(i) {
@@ -421,6 +437,7 @@ function draw(stay) {
   unbub(); $('#m').innerHTML = V[view](); const on = tab[view] || view;
   if (!$('#nv').children.length) $('#nv').innerHTML = NAV.map(n => `<a href="#${n[0]}"><span>${ic(n[1])}</span>${n[2]}</a>`).join('');  // built once, so the active pill can move smoothly
   [...$('#nv').children].forEach((a, i) => { const now = on === NAV[i][0]; a.classList.toggle('on', now); now ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
+  loc($('#hd')); loc($('#m')); loc($('#nv'));
   if (!stay) scrollTo(0, 0);
 }
 const route = () => { const h = location.hash.slice(1); view = V[h] ? h : 'home'; if (gateOn() ? view !== 'privacy' : AUTH && !U && ['partners', 'room', 'rules'].includes(view)) view = 'account'; $('#dlg')?.remove(); ghost = {}; ghostQ = {}; document.body.classList.toggle('gate', gateOn()); draw(); };
@@ -449,7 +466,7 @@ document.addEventListener('click', e => {
   if (d.wl) { S.wl = d.wl; save(); return draw(1); }
   if (d.go) return start(d.go);
   if (d.pick) return pick(+d.pick);
-  if (d.set) { const [k, v] = d.set.split(':'); S.set[k] = k === 'rem' ? v === 'on' : v; if (k === 'gt') S.set.gn = { q: 20, m: 30, h: 1 }[v]; if (k === 'theme' || k === 'color') { theme(); } save(); remind(); return draw(1); }
+  if (d.set) { const [k, v] = d.set.split(':'); S.set[k] = k === 'rem' ? v === 'on' : v; if (k === 'gt') S.set.gn = { q: 20, m: 30, h: 1 }[v]; if (k === 'theme' || k === 'color') { theme(); } if (k === 'ui') { grab(); R = null; setUi(); } save(); remind(); return draw(1); }
   if (ACC[d.a]) return ACC[d.a]();
   if (PAR[d.a]) return PAR[d.a](d);
   const q = R && byId[R.ids[R.i]];
@@ -462,10 +479,10 @@ document.addEventListener('click', e => {
     case 'prev': return step(-1);
     case 'keep': R.asked = 1; toast('Kept in Mistakes'); return draw(1);
     case 'learned': R.asked = 1; S.mist = S.mist.filter(x => x !== q.id); S.cleared++; medals(); save(); toast('Removed from Mistakes'); return draw(1);
-    case 'copy': { const t = JSON.stringify(S); const show = () => { $('#bk').innerHTML = '<label for="bkt">Copy this text and keep it safe</label><input id="bkt" readonly>'; $('#bkt').value = t; $('#bkt').select(); }; return navigator.clipboard ? navigator.clipboard.writeText(t).then(() => toast('Progress copied'), show) : show(); }
-    case 'restore': $('#bk').innerHTML = '<label for="bkt">Paste your saved progress</label><input id="bkt"><button class="b p w" style="margin-top:8px" data-a="dorestore">Restore</button>'; return $('#bkt').focus();
-    case 'dorestore': try { const o = JSON.parse($('#bkt').value); if (!o || !o.ans || !Array.isArray(o.mist) || !o.set) throw 0; adopt(o); save(); theme(); toast('Progress restored'); draw(); } catch (x) { toast('That text is not a valid backup'); } return;
-    case 'reset': if (Date.now() - sure < 4000) { S = fresh(); R = null; save(); theme(); toast('Everything erased'); return draw(); } sure = Date.now(); b.textContent = 'Tap again to erase everything'; return;
+    case 'copy': { const t = JSON.stringify(S); const show = () => { $('#bk').innerHTML = '<label for="bkt">Copy this text and keep it safe</label><input id="bkt" readonly>'; $('#bkt').value = t; loc($('#bk')); $('#bkt').select(); }; return navigator.clipboard ? navigator.clipboard.writeText(t).then(() => toast('Progress copied'), show) : show(); }
+    case 'restore': $('#bk').innerHTML = '<label for="bkt">Paste your saved progress</label><input id="bkt"><button class="b p w" style="margin-top:8px" data-a="dorestore">Restore</button>'; loc($('#bk')); return $('#bkt').focus();
+    case 'dorestore': try { const o = JSON.parse($('#bkt').value); if (!o || !o.ans || !Array.isArray(o.mist) || !o.set) throw 0; adopt(o); save(); theme(); setUi(); toast('Progress restored'); draw(); } catch (x) { toast('That text is not a valid backup'); } return;
+    case 'reset': if (Date.now() - sure < 4000) { { const u = S.set.ui; S = fresh(); S.set.ui = u; } R = null; save(); theme(); toast('Everything erased'); return draw(); } sure = Date.now(); b.textContent = tr('Tap again to erase everything'); return;
   }
 });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('wd')) { e.preventDefault(); bubble(e.target); } if (e.key === 'Escape') unbub(); });
@@ -473,13 +490,13 @@ document.addEventListener('change', e => { const k = e.target.dataset.f; if (!k)
 document.addEventListener('input', e => {
   if (e.target.id !== 'find') return; const v = e.target.value.trim().toLowerCase();
   const r = !v ? [] : Q.filter(q => String(q.id) === v || String(D.rep[q.id]) === v || (v.length > 1 && [q.g, q.e, q.f, ...q.go, ...q.eo, ...q.fo].some(t => t.toLowerCase().includes(v)))).slice(0, 20);
-  $('#res').innerHTML = r.map(q => `<button class="li" data-go="one:${q.id}"><span><b class="geo">${q.id}. ${esc(q.g)}</b><small>${esc(q.e)}</small></span></button>`).join('') || (v ? '<p class="mut" style="margin-top:10px">No question matches.</p>' : '');
+  $('#res').innerHTML = r.map(q => `<button class="li" data-go="one:${q.id}"><span><b class="geo">${q.id}. ${esc(q.g)}</b>${ka() ? '' : `<small>${esc(q.e)}</small>`}</span></button>`).join('') || (v ? '<p class="mut" style="margin-top:10px">No question matches.</p>' : ''); loc($('#res'));
 });
 /* The Android and iPhone apps supply window.DentApp for real notifications; the iPhone app also sets window.DENT_IOS. */
-const remind = () => { try { window.DentApp?.setReminder(S.set.rem, S.set.rt, 'Your goal today: ' + goalTxt()); } catch (e) { } };
+const remind = () => { try { window.DentApp?.setReminder(S.set.rem, S.set.rt, tr('Your goal today: ' + goalTxt())); } catch (e) { } };
 let last = Date.now(); for (const t of ['pointerdown', 'keydown', 'scroll']) addEventListener(t, () => last = Date.now(), { passive: true });
 setInterval(() => { if (!document.hidden && view === 'card' && R && !R.done && Date.now() - last < 90000) { touch(d => { d.m += .25; }); medals(); save(); } }, 15000);
 let today = ds(); const newDay = () => { if (!document.hidden && today !== ds()) { today = ds(); if (view !== 'card' && view !== 'room') draw(1); } }; document.addEventListener('visibilitychange', newDay); setInterval(newDay, 60000);
 addEventListener('hashchange', route); addEventListener('resize', unbub);
-theme(); route(); if (S.set.rem) remind();
+theme(); setUi(); route(); if (S.set.rem) remind();
 }

@@ -87,6 +87,10 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}a{color:var
 .mut{color:var(--mut)}:is(.seg,input)+.mut{margin-top:8px}.sm{font-size:14px}
 svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);stroke-linecap:round;stroke-linejoin:round;flex:none}
 
+/* Georgian version: a font with Georgian letters everywhere, a little smaller because the words are longer */
+:lang(ka) :is(body,h1,h2){font-family:Geo,Fig,Vaz,sans-serif}:lang(ka) h1{font-size:24px;line-height:1.25;letter-spacing:0;font-weight:700}:lang(ka) h2{font-size:18px;font-weight:700}:lang(ka) header b{font-weight:700;font-size:17px}
+:lang(ka) :is(.b,.seg>*,.tabs>*){font-size:14px;line-height:1.25}:lang(ka) :is(.stats span,.li em){font-size:12.500px}:lang(ka) .li em{font-size:13px}:lang(ka) .tabs>*{font-size:13px;padding:0 2px}:lang(ka) .lock em{font-size:12px}:lang(ka) nav a{font-size:11px;letter-spacing:-.02em}:lang(ka) .pill{font-size:13.500px}:lang(ka) .md b{font-size:13px}:lang(ka) .md span{font-size:12px}:lang(ka) .md div{overflow-wrap:anywhere}
+
 /* ========== cards ========== */
 .box,.li,.q,.o,.pn,.pr,.vw,.md div{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
 .box{padding:16px;margin-top:12px}h2+.box{margin-top:0}.box>label:first-child{margin-top:0}
@@ -186,6 +190,7 @@ nav a.on{color:var(--red)}nav a.on span::before{opacity:1;transform:none}
 <div id="toast" role="status"></div>
 <script src="config.js"></script>
 <script src="data.js"></script>
+<script src="ka.js"></script>
 <script src="icons.js"></script>
 <script src="app.js"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
